@@ -89,6 +89,34 @@ test('no route accepts signed transactions for submission',async()=>{
  }finally{await app.close();}
 });
 
+test('overlapping readiness requests share one check and the next request reads again', async () => {
+ const base = fakeChain();
+ let calls = 0;
+ let release!: () => void;
+ const gate = new Promise<void>(resolve => { release = resolve; });
+ const app = await buildApp(fakeChain({readiness: async () => {
+  calls++;
+  await gate;
+  return base.readiness();
+ }}));
+ try {
+  await app.ready();
+  const requests = Array.from({length: 6}, () => app.inject('/api/v1/readiness'));
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  release();
+  for (const response of await Promise.all(requests)) {
+   assert.equal(response.statusCode, 200);
+   assert.equal(response.headers['cache-control'], 'no-store');
+  }
+  assert.equal((await app.inject('/api/v1/readiness')).statusCode, 200);
+  assert.equal(calls, 2);
+ } finally {
+  release();
+  await app.close();
+ }
+});
+
 async function limitedAfter(app:Awaited<ReturnType<typeof buildApp>>,forwardedFor:string,remoteAddress:string){
  let last=0;
  for(let i=0;i<61;i++)last=(await app.inject({url:'/api/v1/health',remoteAddress,headers:{'x-forwarded-for':forwardedFor}})).statusCode;

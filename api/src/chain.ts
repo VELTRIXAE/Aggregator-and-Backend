@@ -90,7 +90,13 @@ export class Cache<T> {
   async get(load: () => Promise<T>): Promise<T> {
     if (this.value !== undefined && Date.now() < this.expires) return this.value;
     if (this.pending) return this.pending;
-    this.pending = load().then(value => {this.value = value; this.expires = Date.now() + this.ttl; return value;});
+    this.pending = load().then(value => {
+      if (this.ttl > 0) {
+        this.value = value;
+        this.expires = Date.now() + this.ttl;
+      }
+      return value;
+    });
     try { return await this.pending; } finally { this.pending = undefined; }
   }
 }

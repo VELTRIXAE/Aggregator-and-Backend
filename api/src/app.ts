@@ -3,8 +3,9 @@ import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import { z, ZodError } from 'zod';
-import { prepareRequest, quoteRequest, contractId, ServiceError, type Chain } from './domain.js';
+import { prepareRequest, quoteRequest, contractId, ServiceError, type Chain, type Readiness } from './domain.js';
 import { quote } from './routing.js';
+import { Cache } from './chain.js';
 const jsonObject = {type:'object',additionalProperties:true};
 const responses = {200:jsonObject,400:jsonObject,404:jsonObject,422:jsonObject,429:jsonObject,503:jsonObject,504:jsonObject};
 const quoteJson = z.toJSONSchema(quoteRequest, {io:'input',target:'draft-7'});
@@ -17,6 +18,9 @@ export async function buildApp(chain: Chain, origins: string[] = [], logging = f
   // Reserve and quote responses must never be reused by browsers or shared HTTP caches.
   app.addHook('onSend', async (_request, reply) => { reply.header('cache-control', 'no-store'); });
   let active = 0;
+  // Readiness callers can share a check that is already running. A later
+  // request always checks the chain again, including after an error.
+  const pendingReadiness = new Cache<Readiness>(0);
   async function bounded<T>(work: () => Promise<T>): Promise<T> {
     if (active >= 4) throw new ServiceError('SERVICE_BUSY','Too many blockchain requests; retry shortly');
     active++;
@@ -36,7 +40,7 @@ export async function buildApp(chain: Chain, origins: string[] = [], logging = f
   });
   app.setNotFoundHandler((_request,reply) => reply.code(404).send({error:{code:'NOT_FOUND',message:'Endpoint not found'}}));
   app.get('/api/v1/health',{schema:{summary:'Process liveness; does not imply chain readiness',response:responses}},async()=>({status:'ok',service:'VELTRIXAE Aggregator',network:'testnet'}));
-  app.get('/api/v1/readiness',{schema:{summary:'Observed deployment, liquidity and aggregator gates; mainnet is always disabled',response:responses}},async()=>bounded(()=>chain.readiness()));
+  app.get('/api/v1/readiness',{schema:{summary:'Observed deployment, liquidity and aggregator gates; mainnet is always disabled',response:responses}},async()=>pendingReadiness.get(()=>bounded(()=>chain.readiness())));
   app.get('/api/v1/network/status',{schema:{summary:'Live RPC network and latest ledger',response:responses}},async()=>bounded(()=>chain.status()));
   app.get('/api/v1/tokens',{schema:{summary:'On-chain metadata; no trust or issuer endorsement',response:responses}},async()=>({tokens:await bounded(()=>chain.tokens())}));
   app.get('/api/v1/pools',{schema:{summary:'Fresh verified factory pools and reserves',response:responses}},async()=>bounded(()=>chain.snapshot()));
