@@ -64,10 +64,10 @@ test('refuses signed, fee-bump, non-contract, and undecodable transactions',()=>
 });
 test('accepts the real unsigned output of the backend encoder and assembly path',()=>{
  const hash='a'.repeat(64);
- const manifest=manifestSchema.parse({network:'testnet',soroswap:{factory:contract(10),router:contract(11),factoryWasmHash:hash,routerWasmHash:hash,pairWasmHash:hash},veltrixae:{aggregator,aggregatorWasmHash:hash},assets:[]});
+ const manifest=manifestSchema.parse({network:'testnet',amm:{factory:contract(10),router:contract(11),factoryWasmHash:hash,routerWasmHash:hash,pairWasmHash:hash},veltrixae:{aggregator,aggregatorWasmHash:hash},assets:[]});
  const chain=new StellarChain(manifest,{} as Transport);
  const now=Date.now();
- const pool={id:contract(4),protocol:'Soroswap' as const,token0:tokenIn,token1:tokenOut,reserve0:'1000000',reserve1:'2000000',feeBps:30 as const,ledger:123,observedAt:now};
+ const pool={id:contract(4),protocol:'constant-product' as const,token0:tokenIn,token1:tokenOut,reserve0:'1000000',reserve1:'2000000',feeBps:30 as const,ledger:123,observedAt:now};
  for(const kind of ['exactIn','exactOut'] as const){
   const estimate=quote(quoteRequest.parse({tokenIn,tokenOut,amount:'10000',kind,slippageBps:100}),{pools:[pool],ledger:123,observedAt:now},now);
   const seconds=Math.floor(estimate.expiresAt/1000);

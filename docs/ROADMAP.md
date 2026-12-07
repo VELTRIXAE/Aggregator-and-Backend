@@ -1,45 +1,5 @@
 # Roadmap
 
-Each milestone is finished when its exit evidence exists. See [project status](STATUS.md) for the latest documented checks.
-
-## 1. Backend readiness (this branch)
-
-The read-only quote path has been exercised against public Soroswap reference pools. VELTRIXAE liquidity and executable swaps remain separate milestones.
-
-**Exit evidence:** CI passes on `main`, and `npm run evidence:testnet` records successful quotes with router parity.
-
-## 2. Decisions that need a person
-
-- Answer the [license questions](internal/LICENSE_REVIEW.md). Blocks redistribution and any aggregator deployment.
-- Correct VELTRIXAE/Contract's records, and decide how deployed source commit `133b18d` is made available, as listed in the [reconciliation](STATUS.md).
-- Decide whether to redeploy from current Contract `main`. Its contracts differ materially from the deployed ones, including atomic initialization and the exact-output rounding fix.
-
-**Exit evidence:** recorded decisions, with links.
-
-## 3. First real VELTRIXAE liquidity on Testnet
-
-Follow the [Testnet plan](internal/TESTNET_LIVE_PLAN.md). It needs explicit approval for each state-changing step: TTL extension, pool creation and funding with test assets.
-
-**Exit evidence:** real pool and token IDs with transaction receipts, `/readiness` reporting `funded`, and quote parity on the VELTRIXAE router.
-
-## 4. Aggregator on Testnet and a wallet-approved swap
-
-Follow the [Testnet plan](internal/TESTNET_LIVE_PLAN.md). It needs explicit approval, plus question 4 of the license review answered. Issues [01](internal/issues/01-prepare-swap-ledger-check.md) and [02](internal/issues/02-execution-deadline.md) must be settled first.
-
-**Exit evidence:** aggregator ID, hash, admin and pause state verified; a Testnet swap prepared here, reviewed and signed by a wallet, and its receipt recorded.
-
-## 5. Scale and operations
-
-Atomic snapshots ([issue 03](internal/issues/03-atomic-snapshots.md)), an indexer for large factories, RPC failover, gateway rate limits and monitoring.
-
-**Exit evidence:** measured quote success and latency at a stated pool count.
-
-## 6. Independent security review
-
-Scope agreed and performed by an independent reviewer, findings published and fixed.
-
-**Exit evidence:** published report covering the exact deployed hashes.
-
-## 7. Mainnet: not planned yet
-
-Mainnet stays disabled. It would require milestones 2 to 6, a separate decision, and code changes: the manifest schema, transport and tests all reject it today. No document here authorizes it.
+- Establish a compatible replacement AMM and a separate Testnet deployment.
+- Verify deployed WASM, seed a Testnet pool, and confirm wallet-signed swaps.
+- Resolve security review, release licensing, and operational governance before considering Mainnet.

@@ -19,15 +19,15 @@ export type QuoteRequest = z.infer<typeof quoteRequest>;
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const deployment = z.object({factory: contractId, router: contractId, factoryWasmHash: hash, routerWasmHash: hash, pairWasmHash: hash}).strict();
 export const manifestSchema = z.object({
-  network: z.literal('testnet'), soroswap: deployment.nullable(),
+  network: z.literal('testnet'), amm: deployment.nullable(),
   veltrixae: z.object({aggregator: contractId, aggregatorWasmHash: hash}).strict().nullable(),
   assets: z.array(z.object({contract: contractId, code: z.string().regex(/^[a-zA-Z0-9]{1,12}$/).optional(), issuer: z.string().refine(StrKey.isValidEd25519PublicKey).optional(), native: z.boolean().optional()}).strict().refine(a => a.native === true ? a.code === undefined && a.issuer === undefined : !!a.code && !!a.issuer, 'Provide either native=true or both code and issuer')).max(500).refine(assets => new Set(assets.map(a => a.contract)).size === assets.length, 'Duplicate asset contracts'),
 }).strict();
 export type Manifest = z.infer<typeof manifestSchema>;
 export interface Token { contract: string; symbol: string; name: string; decimals: number; asset?: {code: string; issuer?: string}; verification: 'onchain-metadata-only'; }
-export interface Pool { id: string; protocol: 'Soroswap'; token0: string; token1: string; reserve0: string; reserve1: string; feeBps: 30; ledger: number; observedAt: number; }
+export interface Pool { id: string; protocol: 'constant-product'; token0: string; token1: string; reserve0: string; reserve1: string; feeBps: 30; ledger: number; observedAt: number; }
 export interface Snapshot { pools: Pool[]; ledger: number; observedAt: number; }
-export interface Route { path: string[]; pools: string[]; protocol: 'Soroswap'; amountIn: string; amountOut: string; fees: {token: string; amount: string; feeBps: number}[]; priceImpactBps: number; }
+export interface Route { path: string[]; pools: string[]; protocol: 'constant-product'; amountIn: string; amountOut: string; fees: {token: string; amount: string; feeBps: number}[]; priceImpactBps: number; }
 export interface Quote { network: 'testnet'; kind: QuoteRequest['kind']; tokenIn: string; tokenOut: string; amountIn: string; amountOut: string; minimumReceived: string; maximumInput: string; slippageBps: number; routes: Route[]; selectedRoute: Route; ledger: number; observedAt: number; expiresAt: number; executable: false; networkFee: null; }
 export type ReadinessBlocker = 'NETWORK_UNVERIFIED' | 'AMM_NOT_CONFIGURED' | 'AMM_UNVERIFIED' | 'NO_POOLS' | 'NO_FUNDED_POOLS' | 'AGGREGATOR_NOT_DEPLOYED';
 /** Observed gates only. The API never signs or submits; swap preparation returns unsigned XDR for a wallet to approve. */

@@ -1,7 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {StrKey} from '@stellar/stellar-sdk';
@@ -43,38 +42,9 @@ test('configuration exposes no key material or network switch',()=>{
  assert.equal('SECRET_KEY' in env,false);assert.equal('NETWORK' in env,false);
  for(const url of ['http://soroban-testnet.stellar.org','https://user:pw@rpc.example','https://rpc.example/?apikey=x'])assert.throws(()=>parseEnvironment({RPC_URL:url}));
 });
-test('the manual deployment script stays gated, Testnet-only and verified first',()=>{
- const script=read('scripts/deploy-testnet.sh');
- assert.match(script,/APPROVE_TESTNET_DEPLOY:\?/);assert.match(script,/== yes \]\] \|\| exit 1/);
- assert.match(script,/Test SDF Network ; September 2015/);assert.equal(/Public Global|--network mainnet|pubnet/.test(script),false);
- assert.ok(script.indexOf('npm run verify:deployment')<script.indexOf('stellar contract deploy'));
-});
-test('preserved deployment evidence is unchanged and consistent with the active manifest',()=>{
- const sums=read('docs/evidence/SHA256SUMS').trim().split('\n').map(line=>line.split(/\s+/) as [string,string]);
- assert.ok(sums.length>=11);
- for(const [hash,file] of sums) assert.equal(createHash('sha256').update(readFileSync(root+'docs/evidence/'+file)).digest('hex'),hash,`${file} changed; add new evidence as a new file`);
- const pinned=new Set(sums.map(([,file])=>file));
- for(const file of tracked.filter(f=>f.startsWith('docs/evidence/')&&!/\/(README\.md|SHA256SUMS)$/.test(f))) assert.ok(pinned.has(file.slice('docs/evidence/'.length)),`${file} is not pinned in SHA256SUMS`);
- const record=JSON.parse(read('docs/evidence/contracts-testnet-deployment-2026-11-02.json'));
- const completion=JSON.parse(read('docs/evidence/contracts-testnet-completion-2026-11-02.json'));
+test('the default deployment is fail-closed and old manifest keys are rejected',()=>{
  const manifest=manifestSchema.parse(JSON.parse(read('config/testnet.json')));
- assert.deepEqual(manifest.soroswap,{factory:record.contracts.factory.id,router:record.contracts.router.id,factoryWasmHash:record.contracts.factory.wasm_sha256,routerWasmHash:record.contracts.router.wasm_sha256,pairWasmHash:record.contracts.pair.wasm_hash});
- assert.equal(completion.receipts.length,7);
- assert.ok(completion.receipts.every((r:{status:string})=>r.status==='SUCCESS'));
- assert.equal(completion.receipts.reduce((sum:bigint,r:{feeChargedStroops:string})=>sum+BigInt(r.feeChargedStroops),0n),97114662n);
-});
-test('the active Testnet aggregator and assets match the recorded successful swap',()=>{
- const evidence=JSON.parse(read('docs/evidence/testnet-wallet-swap-2026-12-07.json'));
- const manifest=manifestSchema.parse(JSON.parse(read('config/testnet.json')));
- assert.equal(evidence.network,'testnet');
- assert.equal(evidence.swap.status,'SUCCESS');
- assert.equal(evidence.horizonReceipt.successful,true);
- assert.equal(evidence.horizonReceipt.hash,evidence.swap.hash);
- assert.equal(evidence.horizonReceipt.source_account,evidence.swap.wallet);
- assert.equal(evidence.horizonReceipt.ledger,evidence.swap.ledger);
- assert.deepEqual(manifest.veltrixae,{aggregator:evidence.swap.aggregator,aggregatorWasmHash:evidence.aggregatorWasmHash});
- assert.deepEqual(manifest.assets,[
-  {contract:evidence.pool.assetA,native:true},
-  {contract:evidence.pool.assetB,code:'VTXTEST',issuer:evidence.pool.issuer}
- ]);
+ assert.equal(manifest.amm,null);
+ assert.equal(manifest.veltrixae,null);
+ assert.equal(manifestSchema.safeParse({...manifest,obsoleteDeployment:{}}).success,false);
 });
