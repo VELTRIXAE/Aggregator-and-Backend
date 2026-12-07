@@ -9,7 +9,7 @@ tar -C upstream/soroswap --exclude=target --exclude=test_snapshots -cf - contrac
 patch -d "$test_root" -p1 < patches/soroswap-deployer-test-abi.patch
 # Upstream contractimport! paths expect optimized WASM in contracts/target.
 ln -s "$PWD/upstream/soroswap/contracts/target" "$test_root/contracts/target"
-cargo test --manifest-path "$test_root/contracts/Cargo.toml" --workspace --locked
+cargo +1.84.0 test --manifest-path "$test_root/contracts/Cargo.toml" --workspace --locked
 # The rehearsal uses the exact WASM deployed on Testnet, so refuse anything that differs from the manifest.
 deployed_wasm="$PWD/upstream/soroswap/contracts/target/veltrixae-testnet-wasm"
 mkdir -p "$deployed_wasm"

@@ -1,5 +1,5 @@
 {
-  "note": "Advisories reviewed in docs/RUST_ADVISORIES.md. This is not an ignore list: each is reported on every scan, and unlisted advisories fail the build.",
+  "note": "Advisories reviewed in docs/internal/RUST_ADVISORIES.md. Each is reported on every scan, and unlisted advisories fail the build.",
   "advisories": [
     {
       "id": "RUSTSEC-2026-0387",
@@ -14,6 +14,14 @@
       "lockfiles": ["upstream/soroswap/contracts/Cargo.lock"],
       "reason": "Present in the pinned upstream lockfile, but not in the resolved build as currently configured.",
       "review_by": "2027-02-04"
+    },
+    {
+      "id": "RUSTSEC-2026-0620",
+      "package": "curve25519-dalek",
+      "version": "4.1.3",
+      "lockfiles": ["contract-tests/Cargo.lock", "upstream/soroswap/contracts/Cargo.lock"],
+      "reason": "The affected AVX-512 backend in 4.1.3 requires nightly. The upstream and compatibility jobs use pinned stable Rust. RustSec documents using stable Rust as a mitigation for this version. A dependency upgrade is still required for a version-level fix.",
+      "review_by": "2027-01-07"
     }
   ]
 }
