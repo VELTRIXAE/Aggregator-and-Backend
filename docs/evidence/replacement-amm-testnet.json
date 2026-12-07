@@ -1,0 +1,40 @@
+{
+  "network": "testnet",
+  "contractSourceCommit": "79530295851f054d5c29b20300b167877358527e",
+  "manifest": "../../config/testnet-replacement.json",
+  "transactions": [
+    {
+      "label": "Upload veltrixae_amm",
+      "hash": "f6e5d389c1100546fe855b04867d37da278d48b22d42d0cb95278d339dc49280",
+      "ledger": 6132529,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAADQAAACAu4p68Z3TJ2jjoofX7p8GLJ9Qyc/xR8V38NoH9RMlNUQ=="
+    },
+    {
+      "label": "Deploy veltrixae_amm",
+      "hash": "d618d37d0d62d5931f589bf4905146ab3a4ad094f3c41a83efd9bea72cc6142b",
+      "ledger": 6132530,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAAEgAAAAGaYsDZqakRJUwRQSTmz1Vlshe07lqmYUnJEbnpKc5/NA=="
+    },
+    {
+      "label": "Deploy veltrixae_testnet_aggregator",
+      "hash": "b9708c9f27aafeacc0a30c8d925d07feffcae1a062b72f1d6b1ec26c36683e73",
+      "ledger": 6132531,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAAEgAAAAH+4woTXsV6yViTxJ1Hftz5AIv5rXTxaDZUlBeNzG6l6A=="
+    },
+    {
+      "label": "Seed replacement AMM XLM / VTXTEST pool",
+      "hash": "af0a546ba0fc9e385dbc3ce2fa8f8efa330476d4c36ca1d9757224580ad85bd0",
+      "ledger": 6132532,
+      "source": "GBQGPHTYF4S3P426CSZ3RWC2GQOMBZYCZYUB7GFUDV6FN6T3ZMGD4TE7",
+      "result": "AAAAEAAAAAEAAAADAAAACgAAAAAAAAAAAAAAAAX14QAAAAAKAAAAAAAAAAAAAAACVAvkAAAAAAoAAAAAAAAAAAAAAAAF9eEA"
+    }
+  ],
+  "reservesAfterSeed": [
+    "100000000",
+    "10000000000"
+  ],
+  "reserveObservationLedger": 6132532
+}
