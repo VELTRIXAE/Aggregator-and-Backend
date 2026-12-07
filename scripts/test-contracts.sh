@@ -17,7 +17,7 @@ mkdir -p "$deployed_wasm"
 tar -xzf docs/evidence/contracts-testnet-wasm-2026-11-02.tar.gz -C "$deployed_wasm"
 for role in factory router pair; do
   expected=$(node -p "require('./config/testnet.json').soroswap.${role}WasmHash")
-  echo "$expected  $deployed_wasm/veltrixae_${role}.optimized.wasm" | sha256sum -c >/dev/null
+  echo "$expected  $deployed_wasm/veltrixae_${role}.optimized.wasm" | sha256sum -c - >/dev/null
 done
 CARGO_TARGET_DIR="$PWD/upstream/soroswap/contracts/target" cargo +1.99.1 test --manifest-path contract-tests/Cargo.toml --locked
 npm run test:abi
