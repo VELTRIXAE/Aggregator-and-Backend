@@ -422,6 +422,9 @@ test('batched code verification hashes real bytes, links instance to code and fa
  const good=withEntries([codeEntry(),instance(factory),instance(router)]);
  assert.deepEqual([...(await good.t.codeHashes([factory,router],[hex])).entries()],[[factory,hex],[router,hex]]);
  assert.deepEqual(good.calls,[3],'one RPC call for every contract');
+ const shared=withEntries([codeEntry(),instance(factory)]);
+ assert.deepEqual([...(await shared.t.codeHashes([factory,factory,factory],[hex])).entries()],[[factory,hex]]);
+ assert.deepEqual(shared.calls,[2],'a pool sharing registry and router roles is read once');
  const fails=async(entries:unknown[],code:string)=>assert.rejects(()=>withEntries(entries).t.codeHashes([factory],[hex]),(e:unknown)=>e instanceof ServiceError&&e.code===code,code);
  await fails([codeEntry(Buffer.from('tampered')),instance(factory)],'CONTRACT_MISMATCH');
  await fails([instance(factory)],'CONTRACT_NOT_FOUND');
@@ -438,7 +441,7 @@ test('batched code verification hashes real bytes, links instance to code and fa
 });
 test('large contract sets are split at the RPC ledger-entry limit',async()=>{
  const t=new StellarTransport('https://soroban-testnet.stellar.org',1000);const calls:number[]=[];
- const ids=Array.from({length:250},(_,i)=>StrKey.encodeContract(Buffer.alloc(32,i%200+1).fill(i>>8,0,1)));
+ const ids=Array.from({length:250},(_,i)=>StrKey.encodeContract(Buffer.alloc(32).fill(i,0,1)));
  Object.assign(t,{server:{getLedgerEntries:async(...keys:unknown[])=>{calls.push(keys.length);return {entries:[],latestLedger:100};}}});
  await assert.rejects(()=>t.codeHashes(ids,['a'.repeat(64)]),/missing or archived/);
  assert.deepEqual(calls,[200,51]);

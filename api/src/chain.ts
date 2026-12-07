@@ -34,7 +34,7 @@ export class StellarTransport implements Transport {
   async codeHashes(ids: string[], expected: string[]): Promise<Map<string, string>> {
     // Instances and code come from one call at one ledger, so this costs one RPC call rather than two per contract.
     const codeKeys = expected.map(hash => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash: Buffer.from(hash, 'hex') as never})));
-    const instanceKeys = ids.map(contract => new Contract(contract).getFootprint());
+    const instanceKeys = [...new Set(ids)].map(contract => new Contract(contract).getFootprint());
     const keys = [...codeKeys, ...instanceKeys], declared = new Map<string, string>(), verifiedCode = new Set<string>();
     for (let start = 0; start < keys.length; start += LEDGER_ENTRIES_PER_CALL) {
       const {entries, latestLedger} = await this.limiter.run(() => this.server.getLedgerEntries(...keys.slice(start, start + LEDGER_ENTRIES_PER_CALL)));
