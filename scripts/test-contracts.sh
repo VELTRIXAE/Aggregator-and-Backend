@@ -6,6 +6,7 @@ bash scripts/build-contracts.sh
 test_root=$(mktemp -d "${TMPDIR:-/tmp}/veltrixae-contract-tests.XXXXXX")
 trap 'rm -rf -- "$test_root"' EXIT
 tar -C upstream/soroswap --exclude=target --exclude=test_snapshots -cf - contracts | tar -C "$test_root" -xf -
+patch -F 0 "$test_root/contracts/Cargo.lock" < patches/soroswap-serde-json-lock.patch
 patch -d "$test_root" -p1 < patches/soroswap-deployer-test-abi.patch
 # Upstream contractimport! paths expect optimized WASM in contracts/target.
 ln -s "$PWD/upstream/soroswap/contracts/target" "$test_root/contracts/target"
@@ -16,7 +17,7 @@ mkdir -p "$deployed_wasm"
 tar -xzf docs/evidence/contracts-testnet-wasm-2026-11-02.tar.gz -C "$deployed_wasm"
 for role in factory router pair; do
   expected=$(node -p "require('./config/testnet.json').soroswap.${role}WasmHash")
-  echo "$expected  $deployed_wasm/veltrixae_${role}.optimized.wasm" | sha256sum --check --quiet
+  echo "$expected  $deployed_wasm/veltrixae_${role}.optimized.wasm" | sha256sum -c >/dev/null
 done
 CARGO_TARGET_DIR="$PWD/upstream/soroswap/contracts/target" cargo +1.99.1 test --manifest-path contract-tests/Cargo.toml --locked
 npm run test:abi
