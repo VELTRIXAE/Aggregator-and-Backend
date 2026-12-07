@@ -4,6 +4,8 @@
 [![License: MIT (original project code)](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 VELTRIXAE provides a quote and routing API for Stellar Testnet.
+Open the [VELTRIXAE Stellar Testnet app](https://veltrixae.com) or check [live readiness](https://veltrixae.com/api/aggregator/readiness).
+
 
 ## What VELTRIXAE adds
 
