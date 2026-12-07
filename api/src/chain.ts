@@ -327,13 +327,20 @@ export class StellarChain implements Chain {
     return this.guarded(async () => {
       if (!this.manifest.veltrixae) throw new ServiceError('NOT_CONFIGURED', 'A verified VELTRIXAE aggregator is required');
       if (!this.transport.simulateSwap) throw new ServiceError('NOT_CONFIGURED', 'Swap simulation transport is unavailable');
-      // Accept request parameters, never a client-supplied quote or arbitrary XDR.
-      const estimate = quote(request, await this.snapshot());
-      await this.validateQuote(estimate);
-      const simulated = await this.transport.simulateSwap(publicKey, this.swapOperation(estimate, publicKey), estimate.expiresAt);
-      if (simulated.ledger !== estimate.ledger) throw new ServiceError('INCONSISTENT_STATE', 'Swap simulation uses a different ledger; retry');
-      if (Date.now() >= estimate.expiresAt) throw new ServiceError('QUOTE_EXPIRED', 'Refresh the quote', 422);
-      return {...simulated, network: 'testnet', aggregator: this.manifest.veltrixae.aggregator, quote: estimate, requiresWalletSignature: true, submitted: false};
+      // If a ledger closes during simulation, discard that envelope and repeat
+      // the verified snapshot and router check before building another one.
+      const retryUntil = Date.now() + this.options.timeoutMs;
+      for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS; attempt++) {
+        const estimate = quote(request, await this.snapshot());
+        await this.validateQuote(estimate);
+        const simulated = await this.transport.simulateSwap(publicKey, this.swapOperation(estimate, publicKey), estimate.expiresAt);
+        if (simulated.ledger === estimate.ledger) {
+          if (Date.now() >= estimate.expiresAt) throw new ServiceError('QUOTE_EXPIRED', 'Refresh the quote', 422);
+          return {...simulated, network: 'testnet', aggregator: this.manifest.veltrixae.aggregator, quote: estimate, requiresWalletSignature: true, submitted: false};
+        }
+        if (simulated.ledger < estimate.ledger || Date.now() >= retryUntil) break;
+      }
+      throw new ServiceError('INCONSISTENT_STATE', 'Swap simulation uses a different ledger; retry');
     }, {networkFirst:true});
   }
   // Returns only an unsigned invocation operation. Wallet must assemble, simulate and sign.
