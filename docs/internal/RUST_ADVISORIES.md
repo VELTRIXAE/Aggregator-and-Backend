@@ -4,9 +4,12 @@ The Rust audit reports known advisories in both lockfiles and fails on new or ou
 
 ```sh
 cargo install --locked cargo-audit
-cargo audit --file contract-tests/Cargo.lock
-cargo audit --file upstream/soroswap/contracts/Cargo.lock
+bash scripts/audit-rust.sh
 ```
+
+## Patched JSON dependency
+
+The compatibility harness resolves `serde_json 1.0.157`, which fixes [RUSTSEC-2026-0649](https://github.com/RustSec/advisory-db/blob/main/crates/serde_json/RUSTSEC-2026-0649.md) and [RUSTSEC-2026-0650](https://github.com/RustSec/advisory-db/blob/main/crates/serde_json/RUSTSEC-2026-0650.md). The pinned Soroswap lockfile still records 1.0.108. Build, test and audit apply the same [lockfile patch](../../patches/soroswap-serde-json-lock.patch) to disposable copies so the effective dependency resolves to 1.0.157. The submodule revision and original lockfile are preserved. Revalidate the patch when changing the Soroswap pin.
 
 ## Outstanding advisories
 

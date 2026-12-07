@@ -13,8 +13,15 @@ found_all="$scan_dir/found"
 : > "$found_all"
 for lockfile in contract-tests/Cargo.lock upstream/soroswap/contracts/Cargo.lock; do
   report="$scan_dir/report.json"
+  effective_lockfile="$lockfile"
+  if [[ "$lockfile" == upstream/* ]]; then
+    # Scan the same locked dependencies used by the build and test scripts.
+    effective_lockfile="$scan_dir/Cargo.lock"
+    cp "$lockfile" "$effective_lockfile"
+    patch -F 0 "$effective_lockfile" < patches/soroswap-serde-json-lock.patch
+  fi
   # cargo-audit exits non-zero when it finds advisories, so success is judged from its report.
-  cargo-audit audit --file "$lockfile" --json > "$report" 2> "$scan_dir/stderr" || true
+  cargo-audit audit --file "$effective_lockfile" --json > "$report" 2> "$scan_dir/stderr" || true
   if [[ ! -s "$report" ]] || ! jq -e '.vulnerabilities.list | type == "array"' "$report" > /dev/null 2>&1; then
     echo "FAIL $lockfile: the scan did not produce a report"; cat "$scan_dir/stderr"; exit 1
   fi
