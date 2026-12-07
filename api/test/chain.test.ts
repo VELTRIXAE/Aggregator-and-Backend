@@ -101,9 +101,34 @@ test('prepares only fresh server-derived quotes against a verified aggregator',a
  const mixed=new StellarChain(configured,transport({simulateSwap:async()=>({transactionXdr:'fixture',resourceFee:'1',totalFee:'101',ledger:124})}));
  await assert.rejects(()=>mixed.prepareSwap(req,publicKey),/different ledger/);
 });
+test('rebuilds and revalidates an unsigned swap after a ledger closes during simulation',async()=>{
+ const configured={...manifest,veltrixae:{aggregator,aggregatorWasmHash:hash}};
+ const base=transport();
+ let ledger=123, snapshots=0, parityChecks=0, simulations=0;
+ const chain=new StellarChain(configured,transport({
+  latest:async()=>({sequence:ledger,closeTime:String(Math.floor(Date.now()/1000))}),
+  read:async(id,method,args)=>{
+   if(method==='get_reserves')snapshots++;
+   if(method==='router_get_amounts_out')parityChecks++;
+   return {...await base.read(id,method,args),ledger};
+  },
+  simulateSwap:async()=>{
+   simulations++;
+   if(simulations===1)ledger++;
+   return {transactionXdr:`unsigned-fixture-${simulations}`,resourceFee:'1',totalFee:'101',ledger};
+  },
+ }));
+ const prepared=await chain.prepareSwap(quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000'}),StrKey.encodeEd25519PublicKey(Buffer.alloc(32,9)));
+ assert.equal(prepared.ledger,124);
+ assert.equal(prepared.quote.ledger,124);
+ assert.equal(prepared.transactionXdr,'unsigned-fixture-2');
+ assert.equal(simulations,2);
+ assert.equal(snapshots,4);
+ assert.equal(parityChecks,2);
+});
 test('measures prepareSwap outcomes across same, older, later and expired ledger transitions',async(t)=>{
  // Deterministic local-host fixtures: no deployment, funding, signing or submission.
- // The strict ledger equality gate in api/src/chain.ts is intentionally unchanged.
+ // The quote and returned unsigned transaction must agree on the ledger.
  const configured={...manifest,veltrixae:{aggregator,aggregatorWasmHash:hash}};
  const code=(c:string)=>(e:unknown)=>e instanceof ServiceError&&e.code===c;
  const simulateAt=(ledger:number):Transport['simulateSwap']=>async()=>({transactionXdr:'unsigned-fixture-not-a-live-transaction',resourceFee:'1',totalFee:'101',ledger});
@@ -131,7 +156,7 @@ test('measures prepareSwap outcomes across same, older, later and expired ledger
  await record('same',()=>new StellarChain(configured,transport({simulateSwap:simulateAt(123)})).prepareSwap(reqIn,publicKey),'accept');
  // Older simulation ledger: rejected as inconsistent state.
  await record('older',()=>new StellarChain(configured,transport({simulateSwap:simulateAt(122)})).prepareSwap(reqIn,publicKey),'INCONSISTENT_STATE');
- // Later simulation ledger: also rejected by the current strict gate.
+ // A later ledger is rejected if the snapshot cannot catch up after bounded retries.
  await record('later',()=>new StellarChain(configured,transport({simulateSwap:simulateAt(124)})).prepareSwap(reqIn,publicKey),'INCONSISTENT_STATE');
  // Advance the clock to the deadline during simulation of a server-derived quote.
  await record('expired',async()=>{
