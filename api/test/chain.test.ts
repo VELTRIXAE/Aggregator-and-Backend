@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {Account, Address, Networks, Operation, nativeToScVal, scValToNative, SorobanDataBuilder, StrKey, TransactionBuilder, xdr, type rpc, type Transaction} from '@stellar/stellar-sdk';
+import {Account, Address, Asset, Networks, Operation, nativeToScVal, scValToNative, SorobanDataBuilder, StrKey, TransactionBuilder, xdr, type rpc, type Transaction} from '@stellar/stellar-sdk';
 import {Cache, StellarChain, StellarTransport, type Transport} from '../src/chain.js';
 import {manifestSchema, ServiceError, quoteRequest, type Manifest} from '../src/domain.js';
 import {output, quote} from '../src/routing.js';
@@ -9,7 +9,7 @@ import {A,B,address,snapshot} from './fixtures.js';
 const factory=address(10),router=address(11),pair=address(4),aggregator=address(12);
 const wasm=Buffer.from('reviewed test fixture, not deployed code');
 const hash=createHash('sha256').update(wasm).digest('hex');
-const manifest=manifestSchema.parse({network:'testnet',soroswap:{factory,router,factoryWasmHash:hash,routerWasmHash:hash,pairWasmHash:hash},veltrixae:null,assets:[]});
+const manifest=manifestSchema.parse({network:'testnet',amm:{factory,router,factoryWasmHash:hash,routerWasmHash:hash,pairWasmHash:hash},veltrixae:null,assets:[]});
 function transport(overrides:Partial<Transport>={}):Transport{
  return {network:async()=>({passphrase:Networks.TESTNET}),latest:async()=>({sequence:123,closeTime:String(Math.floor(Date.now()/1000))}),wasm:async()=>wasm,
  transaction:async()=>({status:'NOT_FOUND',latestLedger:123} as rpc.Api.GetTransactionResponse),
@@ -32,7 +32,7 @@ test('discovers real interface pools, validates identity, metadata and router qu
 });
 test('refuses unconfigured, wrong network, wrong WASM, malformed reserves and RPC errors',async()=>{
  const cases:[StellarChain,string][]=[
-  [new StellarChain({...manifest,soroswap:null},transport()),'NOT_CONFIGURED'],
+  [new StellarChain({...manifest,amm:null},transport()),'NOT_CONFIGURED'],
   [new StellarChain(manifest,transport({network:async()=>({passphrase:Networks.PUBLIC})})),'WRONG_NETWORK'],
   [new StellarChain(manifest,transport({wasm:async()=>Buffer.from('changed')})),'CONTRACT_MISMATCH'],
   [new StellarChain(manifest,transport({network:async()=>{throw Error('timeout secret');}})),'RPC_UNAVAILABLE'],
@@ -40,6 +40,24 @@ test('refuses unconfigured, wrong network, wrong WASM, malformed reserves and RP
  for(const [chain,code]of cases)await assert.rejects(()=>chain.snapshot(),(e:unknown)=>e instanceof ServiceError&&e.code===code);
  const base=transport();
  await assert.rejects(()=>new StellarChain(manifest,transport({read:async(id,m,a)=>m==='get_reserves'?{value:[-1n,2n],ledger:123}:base.read(id,m,a)})).snapshot(),/Invalid on-chain amount/);
+});
+test('unconfigured deployment exposes token metadata and blocks swap preparation', async()=>{
+ const native=Asset.native().contractId(Networks.TESTNET);
+ const api=transport();
+ const chain=new StellarChain({...manifest,amm:null,assets:[{contract:native,native:true}]},transport({
+  read:async(id,method)=>{
+   assert.equal(id,native);
+   assert.ok(['symbol','name','decimals'].includes(method));
+   return api.read(id,method);
+  },
+ }));
+ assert.deepEqual((await chain.tokens()).map(token=>token.asset),[{code:'XLM'}]);
+ assert.equal((await chain.status()).ammConfigured,false);
+ const readiness=await chain.readiness();
+ assert.deepEqual(readiness.blockers,['AMM_NOT_CONFIGURED','AGGREGATOR_NOT_DEPLOYED']);
+ assert.equal(readiness.swapPreparationAvailable,false);
+ const request=quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000'});
+ await assert.rejects(()=>chain.prepareSwap(request,StrKey.encodeEd25519PublicKey(Buffer.alloc(32,9))),/verified VELTRIXAE aggregator/);
 });
 test('does not reuse reserve state; caches only discovery and metadata',async()=>{
  const base=transport();let reads=0;let discovers=0;
@@ -195,7 +213,7 @@ test('measures prepareSwap outcomes across same, older, later and expired ledger
 
 test('network status exposes stable fields instead of raw ledger and transaction metadata',async()=>{
  const chain=new StellarChain(manifest,transport({latest:async()=>({sequence:123,closeTime:String(Math.floor(Date.now()/1000)),metadataXdr:{unrelated:'large ledger data'}})}));
- assert.deepEqual(Object.keys(await chain.status()).sort(),['closeTime','network','sequence','soroswapConfigured','veltrixaeConfigured'].sort());
+ assert.deepEqual(Object.keys(await chain.status()).sort(),['closeTime','network','sequence','ammConfigured','veltrixaeConfigured'].sort());
 });
 
 test('coalesces concurrent snapshots but refreshes reserves after they complete',async()=>{
@@ -320,7 +338,7 @@ test('execution gates: nothing is simulated unless network, code, liquidity, ada
  const simulateSwap:Transport['simulateSwap']=async()=>{simulated++;return {transactionXdr:'fixture',resourceFee:'1',totalFee:'2',ledger:123};};
  const gated:[string,Manifest,Partial<Transport>][]=[
   ['NOT_CONFIGURED',manifest,{}],
-  ['NOT_CONFIGURED',{...withAggregator,soroswap:null},{}],
+  ['NOT_CONFIGURED',{...withAggregator,amm:null},{}],
   ['WRONG_NETWORK',withAggregator,{network:async()=>({passphrase:Networks.PUBLIC})}],
   ['CONTRACT_MISMATCH',withAggregator,{wasm:async()=>Buffer.from('changed')}],
   ['CONTRACT_MISMATCH',withAggregator,{read:async(id,m,a)=>m==='get_adapters'?{value:[{protocol_id:0,router,paused:true}],ledger:123}:base.read(id,m,a)}],
@@ -383,7 +401,7 @@ test('readiness reports observed gates truthfully and never claims more than was
  assert.deepEqual(wrongCode.deployment,{status:'failed',code:'CONTRACT_MISMATCH'});assert.deepEqual(wrongCode.blockers,['AMM_UNVERIFIED','AGGREGATOR_NOT_DEPLOYED']);assert.equal(wrongCode.liquidity.status,'unknown');
  const wrongNet=await new StellarChain(manifest,transport({network:async()=>({passphrase:Networks.PUBLIC})})).readiness();
  assert.equal(wrongNet.networkVerified,false);assert.ok(wrongNet.blockers.includes('NETWORK_UNVERIFIED'));assert.equal(wrongNet.quotesAvailable,false);
- const unconfigured=await new StellarChain({...manifest,soroswap:null},transport()).readiness();
+ const unconfigured=await new StellarChain({...manifest,amm:null},transport()).readiness();
  assert.equal(unconfigured.deployment.status,'not-configured');assert.ok(unconfigured.blockers.includes('AMM_NOT_CONFIGURED'));
  // A slow or skewed read leaves liquidity unknown; it must never be reported as empty.
  const skew=await new StellarChain(manifest,transport({latest:async()=>({sequence:1,closeTime:String(Math.floor(Date.now()/1000))})})).readiness();

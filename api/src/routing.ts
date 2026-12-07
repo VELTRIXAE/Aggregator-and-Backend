@@ -1,5 +1,5 @@
 import { bounded, MAX_I128, ServiceError, type Pool, type Quote, type QuoteRequest, type Route, type Snapshot } from './domain.js';
-// Match the pinned Soroswap library's checked i128 arithmetic and rounding.
+// Use checked i128 arithmetic and integer rounding for constant-product quotes.
 function mul(a: bigint, b: bigint) { const v = a * b; if (v > MAX_I128) throw new ServiceError('AMOUNT_OVERFLOW', 'Route exceeds contract arithmetic limits', 422); return v; }
 export function output(input: bigint, rin: bigint, rout: bigint): bigint {
   bounded(input); bounded(rin); bounded(rout);
@@ -58,7 +58,7 @@ export function findRoutes(req: QuoteRequest, pools: Pool[], stats?: RouteSearch
         used.forEach((p, i) => { const [rin, rout] = reserves(p, path[i]!); spotNumerator *= rout; spotDenominator *= rin; });
         const actual = values.at(-1)! * spotDenominator;
         const impact = actual < spotNumerator ? (spotNumerator - actual) * 10000n / spotNumerator : 0n;
-        routes.push({ path, pools: used.map(p => p.id), protocol: 'Soroswap', amountIn: values[0]!.toString(), amountOut: values.at(-1)!.toString(),
+        routes.push({ path, pools: used.map(p => p.id), protocol: 'constant-product', amountIn: values[0]!.toString(), amountOut: values.at(-1)!.toString(),
           fees: used.map((p, i) => ({token: path[i]!, amount: ((values[i]! * 30n + 9999n) / 10000n).toString(), feeBps: p.feeBps})), priceImpactBps: Number(impact) });
       } catch (error) { if (!(error instanceof ServiceError)) throw error; }
       return;

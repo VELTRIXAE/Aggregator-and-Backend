@@ -4,7 +4,7 @@ import { input, output, quote, routeAmounts } from '../src/routing.js';
 import { MAX_I128, quoteRequest } from '../src/domain.js';
 import { A,B,C,address,pool,snapshot } from './fixtures.js';
 const req = (overrides={}) => quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000',...overrides});
-test('exact-input rounding follows pinned Soroswap library, including ceil fee',()=>{
+test('exact-input rounding follows pinned constant-product library, including ceil fee',()=>{
   assert.equal(output(1001n,1000000n,2000000n),1992n);
   assert.equal(output(10000n,1000000n,2000000n),19743n);
 });

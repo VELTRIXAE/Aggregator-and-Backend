@@ -1,6 +1,6 @@
 import { loadConfig } from './config.js';
 import { ServiceError } from './domain.js';
-// Read-only. Exit status gates scripts/deploy-testnet.sh: unverified or unobservable state must stop it.
+// Fail unless configured contract state is verifiable.
 const {chain} = await loadConfig();
 try {
   console.log(JSON.stringify(await chain.verifyDeployment(),null,2));

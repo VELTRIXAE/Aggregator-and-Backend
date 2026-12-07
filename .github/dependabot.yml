@@ -14,19 +14,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: gitsubmodule
-    directory: /
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 2
-  - package-ecosystem: cargo
-    cooldown:
-      default-days: 7
-    directory: /contract-tests
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
-
   - package-ecosystem: docker
     directory: /api
     schedule:

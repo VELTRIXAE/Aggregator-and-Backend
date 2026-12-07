@@ -119,7 +119,7 @@ function integer(value: unknown): bigint {
 }
 /** Immutable under the reviewed pair code: set once by initialize, with no setter or upgrade entry point. */
 interface PoolIdentity { id: string; token0: string; token1: string; }
-type Deployment = NonNullable<Manifest['soroswap']>;
+type Deployment = NonNullable<Manifest['amm']>;
 const SAME_LEDGER_ATTEMPTS = 3;
 // getLatestLedger and simulations run concurrently but can straddle one ledger close. Reserves still have to agree exactly.
 const MAX_LATEST_LEDGER_SKEW = 1;
@@ -168,13 +168,13 @@ export class StellarChain implements Chain {
     for (const contract of contracts) if (observed.get(contract.id) !== contract.hash) throw new ServiceError('CONTRACT_MISMATCH', 'Deployed WASM differs from the reviewed manifest');
   }
   private async checkDeployment(pools: PoolIdentity[] = []): Promise<Deployment> {
-    const d = this.manifest.soroswap;
-    if (!d) throw new ServiceError('NOT_CONFIGURED', 'A verified Soroswap Testnet deployment is required');
+    const d = this.manifest.amm;
+    if (!d) throw new ServiceError('NOT_CONFIGURED', 'A verified Testnet AMM deployment is required');
     const v = this.manifest.veltrixae;
     const contracts = [{id:d.factory,hash:d.factoryWasmHash},{id:d.router,hash:d.routerWasmHash},...(v?[{id:v.aggregator,hash:v.aggregatorWasmHash}]:[]),...pools.map(pool => ({id:pool.id,hash:d.pairWasmHash}))];
     const [linkedFactory,adapters] = await Promise.all([this.transport.read(d.router,'get_factory'),v ? this.transport.read(v.aggregator,'get_adapters') : undefined,this.verifyCode(contracts)]);
     if (id(linkedFactory.value) !== d.factory) throw new ServiceError('CONTRACT_MISMATCH','Router factory differs from manifest');
-    if (v && (!Array.isArray(adapters?.value) || !adapters.value.some(a => a.protocol_id === 0 && a.router === d.router && a.paused === false))) throw new ServiceError('CONTRACT_MISMATCH', 'Aggregator has no active matching Soroswap router');
+    if (v && (!Array.isArray(adapters?.value) || !adapters.value.some(a => a.protocol_id === 0 && a.router === d.router && a.paused === false))) throw new ServiceError('CONTRACT_MISMATCH', 'Aggregator has no active matching AMM router');
     return d;
   }
   async verifyDeployment() {
@@ -205,15 +205,15 @@ export class StellarChain implements Chain {
   }
   async snapshot(): Promise<Snapshot> {
     return this.snapshots.get(() => this.guarded(async () => {
-      const d = this.manifest.soroswap;
-      if (!d) throw new ServiceError('NOT_CONFIGURED', 'A verified Soroswap Testnet deployment is required');
+      const d = this.manifest.amm;
+      if (!d) throw new ServiceError('NOT_CONFIGURED', 'A verified Testnet AMM deployment is required');
       const deadline = Date.now() + this.options.timeoutMs;
       // Discovery and pool identity may be cached. Code hashes and reserves never are: every quote reads them again.
       const identities = await this.discover(d, deadline);
       await this.checkDeployment(identities);
       for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS && Date.now() < deadline; attempt++) {
         const observedAt = Date.now();
-        const [latest,pools] = await Promise.all([this.latest(), mapLimited(identities, async pool => ({...pool, protocol:'Soroswap', ...await this.reserves(pool.id), feeBps:30, observedAt} satisfies Pool), deadline, this.options.pageSize)]);
+        const [latest,pools] = await Promise.all([this.latest(), mapLimited(identities, async pool => ({...pool, protocol:'constant-product', ...await this.reserves(pool.id), feeBps:30, observedAt} satisfies Pool), deadline, this.options.pageSize)]);
         const ledger = pools[0]?.ledger ?? latest.sequence;
         if (pools.some(p => p.ledger !== ledger) || Math.abs(ledger - latest.sequence) > MAX_LATEST_LEDGER_SKEW) continue;
         if (Date.now() >= deadline) break;
@@ -225,8 +225,8 @@ export class StellarChain implements Chain {
   }
   async validateQuote(quote: import('./domain.js').Quote): Promise<void> {
     await this.guarded(async () => {
-      const d = this.manifest.soroswap;
-      if (!d) throw new ServiceError('NOT_CONFIGURED','Soroswap is not configured');
+      const d = this.manifest.amm;
+      if (!d) throw new ServiceError('NOT_CONFIGURED','The AMM is not configured');
       const route = quote.selectedRoute, exactIn = quote.kind === 'exactIn', amount = BigInt(exactIn ? quote.amountIn : quote.amountOut);
       for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS && Date.now() < quote.expiresAt; attempt++) {
         // Parity only means something on one ledger, so fresh reserves are read beside the router simulation.
@@ -242,7 +242,7 @@ export class StellarChain implements Chain {
         const used = route.pools.map((poolId,i) => {
           const identity = identities.find(p => p.id === poolId);
           if (!identity) throw new ServiceError('CONTRACT_MISMATCH','Route uses a pool outside the configured factory');
-          return {...identity, ...fresh[i]!, protocol:'Soroswap', feeBps:30, observedAt:quote.observedAt} satisfies Pool;
+          return {...identity, ...fresh[i]!, protocol:'constant-product', feeBps:30, observedAt:quote.observedAt} satisfies Pool;
         });
         let local: bigint[];
         try { local = routeAmounts(quote.kind, amount, route.path, used); }
@@ -264,7 +264,7 @@ export class StellarChain implements Chain {
     const report = {network:'testnet',mainnetEnabled:false,custody:'none',submitsTransactions:false,checkedAt:Date.now(),networkVerified} as const;
     let deployment: Readiness['deployment'] = {status:'failed',code:null}, liquidity: Readiness['liquidity'] = {status:'unknown',pools:null,fundedPools:null,code:null}, ledger: number | null = null;
     if (!networkVerified) { blockers.push('NETWORK_UNVERIFIED'); deployment = {status:'failed',code:'NETWORK_UNVERIFIED'}; }
-    else if (!this.manifest.soroswap) { blockers.push('AMM_NOT_CONFIGURED'); deployment = {status:'not-configured',code:'NOT_CONFIGURED'}; }
+    else if (!this.manifest.amm) { blockers.push('AMM_NOT_CONFIGURED'); deployment = {status:'not-configured',code:'NOT_CONFIGURED'}; }
     else {
       // Report verified only after the checks have actually completed; a failed snapshot says nothing about them.
       try { await this.verifyDeployment(); deployment = {status:'verified',code:null}; }
@@ -288,8 +288,8 @@ export class StellarChain implements Chain {
   async tokens(): Promise<Token[]> {
     return this.metadata.get(() => this.guarded(async () => {
       const deadline = Date.now() + this.options.timeoutMs;
-      const snap = await this.snapshot();
-      const ids = [...new Set([...snap.pools.flatMap(p => [p.token0,p.token1]),...this.manifest.assets.map(a=>a.contract)])];
+      const snap = this.manifest.amm ? await this.snapshot() : undefined;
+      const ids = [...new Set([...(snap?.pools ?? []).flatMap(p => [p.token0,p.token1]),...this.manifest.assets.map(a=>a.contract)])];
       return mapLimited(ids, async token => {
         const [symbol,name,decimals] = await Promise.all(['symbol','name','decimals'].map(m => this.transport.read(token,m)));
         if (typeof symbol!.value !== 'string' || typeof name!.value !== 'string' || symbol!.value.length > 256 || name!.value.length > 1024) throw new ServiceError('INVALID_CHAIN_DATA','Invalid token metadata');
@@ -308,7 +308,7 @@ export class StellarChain implements Chain {
   async status() {
     return this.guarded(async () => {
       const {sequence,closeTime}=await this.latest();
-      return {network:'testnet',sequence,closeTime,soroswapConfigured:!!this.manifest.soroswap,veltrixaeConfigured:!!this.manifest.veltrixae};
+      return {network:'testnet',sequence,closeTime,ammConfigured:!!this.manifest.amm,veltrixaeConfigured:!!this.manifest.veltrixae};
     });
   }
   async transaction(hash: string) {
