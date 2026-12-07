@@ -1,6 +1,6 @@
 # Testnet plan: first pool and aggregator
 
-**Status: partly executed.** Phases B and C have been executed on Testnet: a test asset was created, a VELTRIXAE pool was funded, and one wallet-approved swap was confirmed. See [Executed results](#executed-results) for the actual pair ID, token contracts, reserves, transaction hashes, fees and balance changes, and [Reproducing the executed steps](#reproducing-the-executed-steps) for the exact commands. Phase A (extend) and Phase D (aggregator) have **not** been executed, and no aggregator-routed swap exists. Every step marked **WRITE** changes Testnet state and needs its own explicit approval from a maintainer. This document grants none. Mainnet is out of scope.
+**Historical plan.** The results tables contain placeholders. Funded liquidity and a confirmed swap still require receipts and on-chain verification. See [project status](../STATUS.md) for the verified deployment evidence and current blockers. Every step marked **WRITE** changes Testnet state and needs separate maintainer approval.
 
 ## Rules for every step
 
@@ -21,7 +21,7 @@
 | Deployed Factory can create a pair | `create_pair` simulates successfully against live state, with placeholder tokens |
 | Backend gates | Quotes and preparation refuse until each condition holds, and `GET /api/v1/readiness` reports them |
 
-**Now known from the executed run:** CLI behaviour on the Phase B and C steps, the real `add_liquidity` fee, and that the same-ledger check in swap preparation does not block a real swap ([issue draft 01](issues/01-prepare-swap-ledger-check.md) is resolved for this path). **Still not known:** aggregator fees and behaviour, and whether the aggregator can route a real swap (Phase D not executed).
+The same-ledger gate has been exercised with deterministic fixtures. Live fees and swap behavior still need verification. See the [ledger-transition results](issues/01-prepare-swap-ledger-check.md).
 
 ## Decisions needed first
 
@@ -37,9 +37,9 @@
 
 **CLI constraint.** The repository pins 22.8.1 for builds, but Contract documents v28 or newer, and Testnet runs protocol 30. Submitting with 22.8.1 is untested. The optimizer also changes hashes: the same aggregator source produces `986cc07e…` with 22.8.1 and `c52f9250…` with 28.1.0, and the full contract suite passes with both. Use one version throughout and rerun `npm run test:contracts` with it immediately before Phase D.
 
-## Executed results
+## Evidence to record
 
-All values below come from real Testnet responses captured under `docs/evidence/`. Nothing here is mocked or synthesized. The evidence files are protected by `docs/evidence/SHA256SUMS` and a test.
+The network and legacy Router values are recorded configuration. The asset, liquidity, swap and balance rows are templates awaiting verified receipts.
 
 ### Environment
 
@@ -100,9 +100,9 @@ All values below come from real Testnet responses captured under `docs/evidence/
 - **Phase A (extend) not executed.** Pair WASM and other deployment entries may need a restore before further pool creation. See Phase A.
 - **Phase D (aggregator) not executed.** No aggregator is deployed, so no aggregator-routed swap exists. `verify:deployment` still reports `AGGREGATOR_NOT_DEPLOYED`.
 - **Licensing (decision 7) unresolved.** Blocks Phase D.
-- **Only one swap confirmed.** This is a single wallet-approved swap through the Router, not a demonstration of sustained use. Do not describe VELTRIXAE as having production swap volume.
+- **Swap verification pending.** Record a successful transaction hash and on-chain balance changes before calling this complete.
 
-## Reproducing the executed steps
+## Testnet command template
 
 These are the exact commands that produced the results above, with secrets kept in the CLI keystore. Run them in order; each is a **WRITE** and needs its own approval.
 
@@ -150,7 +150,7 @@ Continue only if deployment is `verified`, every receipt has `matchesRecord: tru
 
 ## Phase A: keep the existing contracts alive — WRITE (not executed)
 
-**Time-sensitive.** Pair WASM is live until ledger 5,631,435, which was about 4.2 days after the 2026-11-04 check, so around November 8–9. After that, pool creation may need a restore first. Other deployment entries last about 27 days. This phase has **not** been executed; the pool in [Executed results](#executed-results) was created before the expiry window closed.
+**Time-sensitive.** Recheck Pair WASM and instance expiry against the current ledger. Review restoration or TTL extension before attempting pool creation.
 
 ```sh
 stellar contract extend --wasm-hash 26c28c1a76d1c4a2eee6db570be26424cfa16d3aa9de6a24ce2d27d346d915ad \
@@ -162,9 +162,9 @@ Repeat with the Factory and Router code hashes from `config/testnet.json` and wi
 
 **Verify:** the simulator shows a later `liveUntilLedger`. **Record:** transaction hashes and fees.
 
-## Phase B: test asset and liquidity account — WRITE (executed)
+## Phase B: test asset and liquidity account — WRITE (unverified)
 
-Only after decisions 2 to 4. No liquidity moves here. **Executed:** see [Executed results](#executed-results) for the actual asset contract, issuer and addresses.
+Only after decisions 2 to 4. Record the test asset contract and public issuer after verifying them on Testnet.
 
 1. Create identities `veltrixae-test-issuer` and `veltrixae-lp` with `stellar keys generate --fund`.
 2. Add a trustline from `veltrixae-lp` to `VTXTEST`, then pay it the seed amount from the issuer.
@@ -173,9 +173,9 @@ Only after decisions 2 to 4. No liquidity moves here. **Executed:** see [Execute
 
 **Verify:** the LP's balances, and that each asset derives to its contract ID. **Record:** public addresses, contract IDs and hashes.
 
-## Phase C: first VELTRIXAE pool — WRITE (executed)
+## Phase C: first VELTRIXAE pool — WRITE (unverified)
 
-**Executed:** the pool was funded and one swap confirmed. See [Executed results](#executed-results) and [Reproducing the executed steps](#reproducing-the-executed-steps). The commands below are the template that was used.
+These commands outline the funding procedure. Record the pool and receipts after verification.
 
 Simulate with `--send=no`, check the fee against the cap, then submit:
 
@@ -199,7 +199,7 @@ npm run evidence:testnet -- --trials 20 --output docs/evidence/testnet-verificat
 
 Discovery is cached for up to 60 seconds. Confirm `POST /quotes` returns a quote validated by the VELTRIXAE router, which would be the first real proof of parity on this AMM.
 
-**Record:** the pair ID, transaction hash and fee, and add the asset to `config/testnet.json` in a reviewed PR. The pair ID, hashes and fees are recorded in [Executed results](#executed-results). Quotes now exist and one swap has been confirmed; the README and funding evidence should be updated in a reviewed PR to reflect that, without overstating volume.
+**Record:** the pair ID, transaction hash and fee, then review the asset configuration change separately.
 
 ## Phase D: aggregator — WRITE (not executed)
 
@@ -225,7 +225,7 @@ Known limits to accept or fix first:
 
 ## After this plan: first wallet-approved swap
 
-**Executed once.** One Testnet swap was reviewed and signed in a wallet; its receipt and balance changes are in [Executed results](#executed-results). [Issue draft 01](issues/01-prepare-swap-ledger-check.md) did not block this path. [Issue draft 02](issues/02-execution-deadline.md) remains open for the aggregator path. This is a single confirmed swap, not sustained use; do not claim production volume.
+After the funding and execution prerequisites pass, record a successful wallet-approved Testnet swap and the before/after balances in the evidence directory.
 
 ## Estimated costs
 
@@ -238,8 +238,8 @@ From `docs/evidence/testnet-plan-simulation-2026-11-04.json`. These are minimum 
 | Extend Factory and Router instances | Simulated | under 0.01 |
 | Upload aggregator and deployer WASM | Simulated | 2.31 and 0.15 |
 | Create pair | Simulated, placeholder tokens | 7.07 |
-| Add liquidity, asset setup | Actual, from the executed run | `<ADD_LIQUIDITY_FEE_XLM>` (plus `<CREATE_PAIR_FEE_XLM>` if separate) |
-| Confirmed swap | Actual, from the executed run | `<SWAP_FEE_XLM>` |
+| Add liquidity, asset setup | Pending receipt | `<ADD_LIQUIDITY_FEE_XLM>` (plus `<CREATE_PAIR_FEE_XLM>` if separate) |
+| Confirmed swap | Pending receipt | `<SWAP_FEE_XLM>` |
 | Deploy and initialize aggregator | Cannot be simulated until uploaded. Earlier initialization receipts cost 1.88 and 4.35 | Unknown |
 
 ## If something goes wrong

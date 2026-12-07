@@ -14,6 +14,6 @@ Contract ABI, artifact hash and initialized router/admin state must all be revie
 
 ## Deployment record import
 
-See [live integration readiness](LIVE_INTEGRATION_READINESS.md) for the actual contracts exporter schema, read-only `npm run import:contracts` procedure and remaining dependencies. The importer maps VELTRIXAE-compatible AMM IDs into the existing soroswap ABI slot; the separate veltrixae slot requires a real aggregator deployment. `npm run check:contracts-abi -- --repository /path/to/Contract` checks the exported binding signatures offline without executing source repository code. Neither command deploys or activates configuration.
+See the [import procedure and exporter schema](internal/LIVE_INTEGRATION_READINESS.md) and [current project status](STATUS.md). The read-only importer maps VELTRIXAE-compatible AMM IDs into the existing soroswap ABI slot. The separate veltrixae slot requires a verified aggregator deployment. `npm run check:contracts-abi -- --repository /path/to/Contract` checks the exported binding signatures offline.
 
 The importer also accepts optional schema_version=1, the exact Testnet network_passphrase, version_source=cargo-package-version, per-contract version and upload_tx fields from the revised contracts exporter. Existing record formats remain accepted. A regression test rejects a mismatched passphrase. The completed deployment was imported and verified before activating the AMM configuration. Historical partial attempts remain provenance only; use the completed November 2 record.

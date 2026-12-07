@@ -1,8 +1,8 @@
 # Deployment reconciliation
 
-Update 2026-11-21: fresh [read-only chain checks](evidence/testnet-verification-2026-11-21.json)
+Update 2026-11-21: fresh [read-only chain checks](../evidence/testnet-verification-2026-11-21.json)
 still match all three recorded WASM hashes and an empty factory. The seven
-[Horizon receipts](evidence/horizon-receipts-2026-11-21.json) still match recorded
+[Horizon receipts](../evidence/horizon-receipts-2026-11-21.json) still match recorded
 success, ledger, fee and source; they are outside current RPC retention.
 Pair code reports TTL zero and no instance exists, so hash presence alone does
 not establish usable Pair code lifetime. See the

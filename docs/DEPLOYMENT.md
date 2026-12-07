@@ -23,7 +23,7 @@ npm run test:contracts
 npm run verify:deployment
 ```
 
-For the full gated procedure, read the [Testnet plan](TESTNET_LIVE_PLAN.md) first. Manual contract deployment only:
+For the full gated procedure, read the [Testnet plan](internal/TESTNET_LIVE_PLAN.md) first. Manual contract deployment only:
 
 ```sh
 DEPLOYER_IDENTITY=your-local-cli-identity APPROVE_TESTNET_DEPLOY=yes bash scripts/deploy-testnet.sh
@@ -37,7 +37,7 @@ Rollback uses a reviewed manifest and prior image. Contract upgrades require sep
 
 ## Live integration prerequisite
 
-Read [the readiness checklist](LIVE_INTEGRATION_READINESS.md) before using any deployment command. The completed VELTRIXAE AMM export and matching WASM were verified and imported into the active Testnet manifest. The importer remains read-only, writes only a new candidate when explicitly requested, and never overwrites the active manifest. A separate aggregator deployment and funded pools are still required for live swaps. Documentation and tests do not authorize either action.
+Read [the readiness checklist](STATUS.md) before using any deployment command. The completed VELTRIXAE AMM export and matching WASM were verified and imported into the active Testnet manifest. The importer remains read-only, writes only a new candidate when explicitly requested, and never overwrites the active manifest. A separate aggregator deployment and funded pools are still required for live swaps. Documentation and tests do not authorize either action.
 
 ## Current verified AMM configuration
 

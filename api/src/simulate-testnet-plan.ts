@@ -1,4 +1,4 @@
-// Read-only cost and state check for docs/TESTNET_LIVE_PLAN.md. It only reads ledger state and simulates:
+// Read-only cost and state check for docs/internal/TESTNET_LIVE_PLAN.md. It only reads ledger state and simulates:
 // no key is accepted and nothing is signed or submitted. Simulated transactions are discarded.
 //
 //   npm run plan:simulate -- --output docs/evidence/testnet-plan-simulation-YYYY-MM-DD.json

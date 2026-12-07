@@ -25,6 +25,8 @@ for lockfile in contract-tests/Cargo.lock upstream/soroswap/contracts/Cargo.lock
     entry=$(jq -c --arg id "$id" '.advisories[] | select(.id == $id)' "$known")
     if [[ -z "$entry" ]]; then
       echo "FAIL new advisory: $id $package $version: $title"; status=1
+    elif ! jq -e --arg package "$package" --arg version "$version" '.package == $package and (.version == null or .version == $version)' <<<"$entry" >/dev/null; then
+      echo "FAIL $id is outside the reviewed package/version: $package $version"; status=1
     elif [[ $(jq -e -r --arg lockfile "$lockfile" '.lockfiles | index($lockfile) != null' <<<"$entry") != true ]]; then
       echo "FAIL $id appears in a lockfile that is not listed: $package $version"; status=1
     else
@@ -33,7 +35,7 @@ for lockfile in contract-tests/Cargo.lock upstream/soroswap/contracts/Cargo.lock
   done < <(jq -r '.vulnerabilities.list[] | [.advisory.id, .package.name, .package.version, .advisory.title] | @tsv' "$report")
 done
 while IFS=$'\t' read -r id review_by; do
-  if [[ "$review_by" < "$today" ]]; then echo "FAIL $id review date $review_by has passed: re-review it in docs/RUST_ADVISORIES.md"; status=1; fi
+  if [[ "$review_by" < "$today" ]]; then echo "FAIL $id review date $review_by has passed: re-review it in docs/internal/RUST_ADVISORIES.md"; status=1; fi
   if ! grep -qx "$id" "$found_all"; then echo "FAIL $id is listed but no longer found: remove it from $known"; status=1; fi
 done < <(jq -r '.advisories[] | [.id, .review_by] | @tsv' "$known")
 exit "$status"

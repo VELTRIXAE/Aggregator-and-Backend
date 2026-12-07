@@ -66,6 +66,6 @@ test('preserved deployment evidence is unchanged and consistent with the active 
 test('public status documents state zero pools and no executable swaps until a real pool is recorded',()=>{
  const record=JSON.parse(read('docs/evidence/contracts-testnet-deployment-2026-11-02.json'));
  assert.deepEqual(record.pools,[]);
- for(const file of ['README.md','docs/FUNDING_EVIDENCE.md']) assert.match(read(file),/currently has zero pools and no executable swaps/,file);
+ for(const file of ['README.md','docs/STATUS.md']) assert.match(read(file),/zero pools and no executable swaps/,file);
  assert.equal(manifestSchema.parse(JSON.parse(read('config/testnet.json'))).veltrixae,null);
 });

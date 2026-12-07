@@ -1,12 +1,21 @@
 # VELTRIXAE Aggregator
 
-VELTRIXAE is building decentralized liquidity aggregation and trading infrastructure on Stellar. It is at the Testnet stage.
+[![CI](https://github.com/VELTRIXAE/Aggregator-and-Backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VELTRIXAE/Aggregator-and-Backend/actions/workflows/ci.yml)
+[![License: MIT (original project code)](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-The pinned Soroswap Soroban contracts remain Rust contracts in `upstream/soroswap`. The separate `api/` service discovers verified Soroswap factory pools and produces indicative single/multi-hop exact-input and exact-output quotes. The aggregator retains upstream Phoenix, Aqua and Comet adapters; the API does not advertise these protocols without verified deployments and quote models.
+VELTRIXAE provides a quote and routing API for Stellar Testnet.
+
+## What VELTRIXAE adds
+
+- The TypeScript [quote and routing service](api/src/routing.ts) finds candidate paths and calculates indicative exact-input and exact-output quotes using the Soroswap-compatible pricing model.
+- [Bounded pool discovery and deployment checks](api/src/chain.ts) verify the Testnet network, contract hashes and pool state before the API uses them.
+- The [readiness endpoint](api/src/app.ts) reports deployment, liquidity and swap preparation status. The repo also provides an [OpenAPI document](docs/openapi.json) and [API regression tests](api/test/).
+
+[Soroswap Aggregator and its adapters](upstream/) are pinned upstream Rust code. The root MIT license covers original VELTRIXAE work. Upstream notices and license declarations are preserved, and the upstream licensing questions are still open. See [original contributions](docs/ORIGINAL_CONTRIBUTIONS.md), [upstream attribution](docs/UPSTREAM_ATTRIBUTION.md) and [NOTICE](NOTICE).
 
 ## Develop
 
-Use the included Codespaces configuration, or install Rust 1.84, Node.js 22 and Stellar CLI 22.8.1 with its `opt` feature. `scripts/setup.sh` installs a suitable CLI.
+Open the repo in Codespaces or install Node.js 22 and Rustup locally, then run the setup script. For the API alone, initialize the pinned submodule and run `npm ci --ignore-scripts`.
 
 ```sh
 bash scripts/setup.sh
@@ -17,31 +26,10 @@ npm test
 npm run dev
 ```
 
-Health: `http://localhost:3000/api/v1/health`. OpenAPI: `/api/v1/openapi.json`.
+The default API is at `http://localhost:3000/api/v1`. Use `/health` for process health and `/readiness` for chain and execution status.
 
 ## Status
 
-**VELTRIXAE is Testnet only, mainnet is disabled, and no VELTRIXAE contract has an independent security audit.** A single funded Testnet pool and one confirmed swap have been demonstrated with maintainer authorization; this is not a production deployment and the separate aggregator remains undeployed.
+The verified Testnet Factory and Router are recorded in the active manifest. The latest documented check found zero pools and no executable swaps. The separate aggregator is undeployed, and a funded VELTRIXAE pool and wallet-signed swap still need verifiable receipts. The project supports Testnet only.
 
-The checked-in manifest references the verified VELTRIXAE Testnet Factory and Router. The November 2 deployment is complete; its real manifest, code hashes and receipts are preserved in docs/evidence. Run `npm run verify:deployment` or `GET /api/v1/readiness` to recheck live state.
-
-The funded-pool demonstration initialized test-only assets and liquidity, verified the quote and simulation, and captured a confirmed swap receipt with before/after balances. The reproducible steps, actual results, receipt hash and explicit blockers are recorded in [funded pool and confirmed swap evidence](docs/FUNDED_POOL_SWAP_EVIDENCE.md). No synthetic liquidity is used and no success is claimed on mocked evidence. The separate aggregator is still not deployed, so aggregator quotes return `NO_LIQUIDITY` and swap preparation returns `NOT_CONFIGURED`; the demonstrated swap is against the single Testnet pool, not an aggregated route. See [funding evidence](docs/FUNDING_EVIDENCE.md) for what has and has not been demonstrated, and the [Testnet plan](docs/TESTNET_LIVE_PLAN.md) for the remaining steps. See [Testnet setup](docs/TESTNET_SETUP.md), [backend audit](docs/BACKEND_AUDIT.md) and [contract integration](docs/CONTRACT_INTEGRATION.md).
-
-Discovery uses configurable bounded index batches and global RPC limits. It requires complete fresh observations on one ledger and fails explicitly if a factory cannot fit the collection budget; increasing the cap alone does not solve that limit.
-
-Use `@veltrixae/frontend-client` in veltrixae-frontend. Integrate veltrixae-contracts through the reviewed manifest and existing ABI, as described in [contract integration](docs/CONTRACT_INTEGRATION.md). Signing stays in the wallet. Quotes are estimates with integer base-unit amounts, never guaranteed execution.
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md), [repository inventory](docs/REPOSITORY_ANALYSIS.md), [implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Aggregation](docs/AGGREGATION.md), [routing](docs/ROUTING.md), [API](docs/API.md)
-- [Frontend](docs/FRONTEND_INTEGRATION.md), [contract integration](docs/CONTRACT_INTEGRATION.md)
-- [Deployment and environment](docs/DEPLOYMENT.md), [testing](docs/TESTING.md)
-- [Current readiness evidence and remaining blockers](docs/READINESS_REMEDIATION_2026-11-21.md)
-- [Original contributions and measurements](docs/ORIGINAL_CONTRIBUTIONS.md), [changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [upstream attribution](docs/UPSTREAM_ATTRIBUTION.md), [notices](NOTICE), [license review](docs/LICENSE_REVIEW.md)
-- [Funding checklist](docs/FUNDING_CHECKLIST.md), [SCF technical evidence](docs/SCF_TECHNICAL_EVIDENCE.md), [funding evidence](docs/FUNDING_EVIDENCE.md), [funded pool and confirmed swap evidence](docs/FUNDED_POOL_SWAP_EVIDENCE.md), [roadmap](docs/ROADMAP.md), [contributor issue drafts](docs/issues/README.md)
-- [Testnet plan](docs/TESTNET_LIVE_PLAN.md), [deployment reconciliation](docs/DEPLOYMENT_RECONCILIATION.md), [Rust advisories](docs/RUST_ADVISORIES.md)
-- [Production readiness gates](docs/PRODUCTION_READINESS.md)
-
-The root MIT license is preserved and covers original VELTRIXAE work. VELTRIXAE builds on [Soroswap](https://github.com/soroswap/aggregator), whose copyright and licenses remain with its authors. Upstream has an Apache-2.0 license file and GPL-3.0 Cargo declarations, and nested protocols include GPL-3.0 and AGPL-3.0 code. These conflicts are unresolved and are [flagged, not settled](docs/LICENSE_REVIEW.md); review them before distribution. No upstream license is replaced by branding.
+See [project status](docs/STATUS.md) for evidence and limits, the [public docs index](docs/README.md) for integration guides, and [CONTRIBUTING.md](CONTRIBUTING.md) for development and review.

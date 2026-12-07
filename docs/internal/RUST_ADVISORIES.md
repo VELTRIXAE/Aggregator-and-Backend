@@ -1,6 +1,6 @@
 # Rust advisories
 
-Two RustSec advisories are outstanding. **Neither is fixed, ignored or suppressed.** No `audit.toml`, `.cargo/audit` exception or ignore flag exists in this repository. `npm audit` remains a CI gate, and Rust advisories are now scanned in CI (see below). Checked 2026-11-04 with cargo-audit 0.22.2. Rerun rather than relying on this page.
+The Rust audit reports known advisories in both lockfiles and fails on new or out-of-scope findings. `npm audit` remains a separate CI gate.
 
 ```sh
 cargo install --locked cargo-audit
@@ -14,6 +14,11 @@ cargo audit --file upstream/soroswap/contracts/Cargo.lock
 | --- | --- | --- | --- | --- |
 | [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html): timing variability in operations meant to be constant-time | `crypto-bigint` 0.5.5 | >= 0.7.6 | `contract-tests`, upstream | No |
 | [RUSTSEC-2026-0009](https://rustsec.org/advisories/RUSTSEC-2026-0009.html): denial of service via stack exhaustion | `time` 0.3.36 | >= 0.3.47 | Upstream only | No |
+| [RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html): AVX-512 arithmetic | `curve25519-dalek` 4.1.3 | >= 5.1.0 | `contract-tests`, upstream | Affects the nightly x86-64 AVX-512 backend |
+
+### RUSTSEC-2026-0620
+
+For 4.1.3, RustSec documents stable Rust as a workaround because the affected AVX-512 backend requires nightly. The build and test scripts explicitly select stable Rust 1.84.0 for the pinned Soroswap workspace and 1.99.1 for the compatibility harness. The audit continues to report the advisory and scopes its recorded disposition to 4.1.3 and the two affected lockfiles. Review this with any toolchain or dependency migration and by 2027-01-07. The crate version remains affected in other configurations.
 
 ### RUSTSEC-2026-0387
 
@@ -51,7 +56,7 @@ Their reach has not been analysed individually.
 
 ## Current limits and next steps
 
-- **CI now scans both lockfiles** on every push and pull request, and weekly (`scripts/audit-rust.sh`). A new advisory, a passed review date, a stale entry or a failed scan fails the job. The two above are listed in `config/rust-advisories.json` with reasons and a review date, and are printed on every run. Nothing is passed to cargo-audit as an ignore. **Maintainers should review this exception list.**
+- **CI scans both lockfiles** on every push and pull request, and weekly (`scripts/audit-rust.sh`). A new or out-of-scope advisory, an expired review date, a stale entry or a failed scan fails the job. `config/rust-advisories.json` records reviewed dispositions, and all findings remain visible.
 - **VELTRIXAE/Contract's** advisory gate is expected to stay red on RUSTSEC-2026-0387, per its review.
 - **Reachability is not exploitability analysis.** No one has performed an independent review of these findings.
 - **Review again** when `soroban-sdk`, `soroban-env-host` or the upstream pin changes, and before any release claim.

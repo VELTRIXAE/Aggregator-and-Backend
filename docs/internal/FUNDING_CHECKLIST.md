@@ -51,7 +51,7 @@ Not approved or executed. See the [Testnet plan](TESTNET_LIVE_PLAN.md).
 ### Engineering
 
 - [ ] Settle [swap preparation's ledger check](issues/01-prepare-swap-ledger-check.md) and [signing window](issues/02-execution-deadline.md)
-- [ ] Close the [route allowlist](issues/11-route-allowlist.md) and [pool spam](issues/12-pool-spam.md) gaps from the [threat model](THREAT_MODEL.md)
+- [ ] Close the [route allowlist](issues/11-route-allowlist.md) and [pool spam](issues/12-pool-spam.md) gaps from the [threat model](../THREAT_MODEL.md)
 - [ ] Resolve the [two outstanding Rust advisories](RUST_ADVISORIES.md), which depends on upstream
 - [ ] Automate the [monitoring plan](MONITORING_PLAN.md)
 - [ ] Measure quote reliability beyond one pool
@@ -85,7 +85,7 @@ Use the open-source work, tests, verified deployment and disclosures. Describe t
 - [ ] Supply a complete architecture and Stellar integration: **available**
 - [ ] Include a plan to open-source the contracts: **partial**, pending licensing and the source decision
 - [ ] Keep the budget to development costs, excluding audits and marketing
-- [ ] Map the [threat model](THREAT_MODEL.md) and [monitoring plan](MONITORING_PLAN.md) to SCF's current templates for tranche 2: **drafts exist**
+- [ ] Map the [threat model](../THREAT_MODEL.md) and [monitoring plan](MONITORING_PLAN.md) to SCF's current templates for tranche 2: **drafts exist**
 - [ ] Copy evidence into the submission, since external materials are not considered
 
 The first real pool and verified quotes on the VELTRIXAE router would be the strongest addition.
