@@ -101,7 +101,7 @@ test('prepares only fresh server-derived quotes against a verified aggregator',a
  const mixed=new StellarChain(configured,transport({simulateSwap:async()=>({transactionXdr:'fixture',resourceFee:'1',totalFee:'101',ledger:124})}));
  await assert.rejects(()=>mixed.prepareSwap(req,publicKey),/different ledger/);
 });
-test('measures prepareSwap outcomes across same, older, later and expired ledger transitions',async()=>{
+test('measures prepareSwap outcomes across same, older, later and expired ledger transitions',async(t)=>{
  // Deterministic local-host fixtures: no deployment, funding, signing or submission.
  // The strict ledger equality gate in api/src/chain.ts is intentionally unchanged.
  const configured={...manifest,veltrixae:{aggregator,aggregatorWasmHash:hash}};
@@ -133,12 +133,20 @@ test('measures prepareSwap outcomes across same, older, later and expired ledger
  await record('older',()=>new StellarChain(configured,transport({simulateSwap:simulateAt(122)})).prepareSwap(reqIn,publicKey),'INCONSISTENT_STATE');
  // Later simulation ledger: also rejected by the current strict gate.
  await record('later',()=>new StellarChain(configured,transport({simulateSwap:simulateAt(124)})).prepareSwap(reqIn,publicKey),'INCONSISTENT_STATE');
- // Expired quote: rejected before simulation as stale state.
- await record('expired',()=>{
-  const expired={...quote(reqIn,snapshot()),expiresAt:Date.now()-1};
-  const chain=new StellarChain(configured,transport({simulateSwap:simulateAt(123)}));
-  return chain.prepareSwap(expired,publicKey);
- },'STALE_STATE');
+ // Advance the clock to the deadline during simulation of a server-derived quote.
+ await record('expired',async()=>{
+  let now=Date.now();
+  const clock=t.mock.method(Date,'now',()=>now);
+  try {
+   const chain=new StellarChain(configured,transport({simulateSwap:async(account,operation,expiresAt)=>{
+    now=expiresAt;
+    return simulateAt(123)!(account,operation,expiresAt);
+   }}));
+   return await chain.prepareSwap(reqIn,publicKey);
+  } finally {
+   clock.mock.restore();
+  }
+ },'QUOTE_EXPIRED');
  // Reserves moved so the quoted swap limits are no longer met: simulation must fail.
  await record('limits-changed',()=>{
   const base=transport();
@@ -155,7 +163,7 @@ test('measures prepareSwap outcomes across same, older, later and expired ledger
  assert.deepEqual(outcomes.same,{accepted:trials,rejected:0,codes:[]});
  assert.deepEqual(outcomes.older,{accepted:0,rejected:trials,codes:Array(trials).fill('INCONSISTENT_STATE')});
  assert.deepEqual(outcomes.later,{accepted:0,rejected:trials,codes:Array(trials).fill('INCONSISTENT_STATE')});
- assert.deepEqual(outcomes.expired,{accepted:0,rejected:trials,codes:Array(trials).fill('STALE_STATE')});
+ assert.deepEqual(outcomes.expired,{accepted:0,rejected:trials,codes:Array(trials).fill('QUOTE_EXPIRED')});
  assert.deepEqual(outcomes['limits-changed'],{accepted:0,rejected:trials,codes:Array(trials).fill('SIMULATION_FAILED')});
  assert.equal(counts.accepted,trials);assert.equal(counts.rejected,trials*4);
 });

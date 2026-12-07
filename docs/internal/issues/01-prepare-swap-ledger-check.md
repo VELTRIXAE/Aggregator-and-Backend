@@ -42,32 +42,17 @@ The fixtures cover four ledger transitions:
 
 A fifth fixture exercises **changed swap limits**: same-ledger simulation where the simulated output no longer meets `amount_out_min` (or input exceeds `amount_in_max`), confirming simulation still fails.
 
-## Ledger transitions and trial counts
+## Fixture results
 
-Each transition was run for a fixed number of deterministic trials. Because the transport is deterministic, repeated trials with identical inputs produce identical outcomes; the trial count documents the fixture matrix rather than sampling noise.
+The transport runs three deterministic trials per case. These are offline regression results.
 
-| Transition | Trials | Preparation success | Rejection |
-| --- | --- | --- | --- |
-| Same ledger | 20 | 20 | 0 |
-| Older ledger | 20 | 0 | 20 (`INCONSISTENT_STATE`) |
-| Later ledger | 20 | 0 | 20 (`INCONSISTENT_STATE`) |
-| Expired quote | 20 | 0 | 20 (rejected) |
-| Changed limits (same ledger) | 20 | 0 | 20 (simulation failure) |
-
-### Observations
-
-- **Same ledger** prepares successfully in all trials, as expected.
-- **Older ledger** is rejected in all trials. This is the fail-closed behavior we want to preserve; older state must never prepare.
-- **Later ledger** is rejected in all trials under the current strict equality check. This is the suspected liveness limitation: a legitimate ledger advance between validation and simulation causes rejection even though the quote may still be valid.
-- **Expired quote** is rejected in all trials. Expired state remains rejected; no fixture bypasses this.
-- **Changed limits** fail simulation in all trials even at the same ledger, confirming that the limit/deadline enforcement is independent of the ledger gate and still catches stale economics.
-
-## Evidence summary
-
-- The strict equality check rejects every later-ledger preparation (20/20), which is the liveness concern in the issue.
-- The check correctly rejects every older-ledger preparation (20/20), which is the safety property it protects.
-- Expired quotes are rejected (20/20) regardless of ledger transition.
-- Changed swap limits fail simulation (20/20) independent of the ledger gate, so relaxing the ledger gate would not by itself allow stale economics through — the contract's limit/deadline enforcement remains the backstop.
+| Case | Accepted | Rejected |
+| --- | --- | --- |
+| Same ledger | 3 | 0 |
+| Older ledger | 0 | 3 (`INCONSISTENT_STATE`) |
+| Later ledger | 0 | 3 (`INCONSISTENT_STATE`) |
+| Server-derived quote expires during simulation | 0 | 3 (`QUOTE_EXPIRED`) |
+| Simulation reports limits no longer met | 0 | 3 (`SIMULATION_FAILED`) |
 
 ## Recommendation
 

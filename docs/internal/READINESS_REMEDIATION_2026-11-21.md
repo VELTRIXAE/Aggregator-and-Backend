@@ -16,10 +16,10 @@ transaction signed/submitted, pool funded or liquidity claimed.
 
 ## Reproduce and inspect
 
-- [Read-only chain report](evidence/testnet-verification-2026-11-21.json): generated with `npm run evidence:testnet -- --trials 3 --output docs/evidence/testnet-verification-2026-11-21.json` under Node 22. The output flag refuses overwriting an existing report; use a new dated path for a future check.
-- [Horizon receipt checks](evidence/horizon-receipts-2026-11-21.json): GET each recorded transaction URL, compare public response fields to `contracts-testnet-completion-2026-11-02.json`. RPC NOT_FOUND reflects retention here; it is not a failed transaction result.
-- [Routing counts](evidence/routing-benchmark-2026-11-21.json): `npm run benchmark:routing`, synthetic offline workload. Index construction cost is included separately.
-- [Original contribution boundaries](ORIGINAL_CONTRIBUTIONS.md), [licensing review](LICENSE_REVIEW.md), [historical deployment reconciliation](DEPLOYMENT_RECONCILIATION.md), [write plan and prerequisites](TESTNET_LIVE_PLAN.md).
+- [Read-only chain report](../evidence/testnet-verification-2026-11-21.json): generated with `npm run evidence:testnet -- --trials 3 --output docs/evidence/testnet-verification-2026-11-21.json` under Node 22. The output flag refuses overwriting an existing report; use a new dated path for a future check.
+- [Horizon receipt checks](../evidence/horizon-receipts-2026-11-21.json): GET each recorded transaction URL, compare public response fields to `contracts-testnet-completion-2026-11-02.json`. RPC NOT_FOUND reflects retention here; it is not a failed transaction result.
+- [Routing counts](../evidence/routing-benchmark-2026-11-21.json): `npm run benchmark:routing`, synthetic offline workload. Index construction cost is included separately.
+- [Original contribution boundaries](../ORIGINAL_CONTRIBUTIONS.md), [licensing review](LICENSE_REVIEW.md), [historical deployment reconciliation](DEPLOYMENT_RECONCILIATION.md), [write plan and prerequisites](TESTNET_LIVE_PLAN.md).
 
 The reference report's 851 pools belong to public Soroswap, not VELTRIXAE.
 Its 3/3 quote attempts (median 1057 ms, maximum 2323 ms) describe this client,

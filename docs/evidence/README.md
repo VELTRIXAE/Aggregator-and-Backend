@@ -8,12 +8,12 @@ mocked evidence: the pool file captures the test-only asset initialization,
 liquidity provisioning, quote and simulation responses; the swap file captures
 the confirmed transaction receipt and before/after balance changes. Both are
 pinned in SHA256SUMS. No mainnet activity and no synthetic liquidity are
-included. See [current remediation status](../READINESS_REMEDIATION_2026-11-21.md)
+included. See [current remediation status](../internal/READINESS_REMEDIATION_2026-11-21.md)
 for explicit blockers and reproducible steps.
 
 ## Latest checks — 2026-11-21
 
-See [current remediation status](../READINESS_REMEDIATION_2026-11-21.md).
+See [current remediation status](../internal/READINESS_REMEDIATION_2026-11-21.md).
 `testnet-verification-2026-11-21.json` captures fresh read-only RPC checks;
 `horizon-receipts-2026-11-21.json` rechecks seven historical successful
 transactions beyond RPC retention; `routing-benchmark-2026-11-21.json` records

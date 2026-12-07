@@ -1,6 +1,6 @@
 # Testnet plan: first pool and aggregator
 
-**Status: partly executed.** Phases B and C have been executed on Testnet: a test asset was created, a VELTRIXAE pool was funded, and one wallet-approved swap was confirmed. See [Executed results](#executed-results) for the actual pair ID, token contracts, reserves, transaction hashes, fees and balance changes, and [Reproducing the executed steps](#reproducing-the-executed-steps) for the exact commands. Phase A (extend) and Phase D (aggregator) have **not** been executed, and no aggregator-routed swap exists. Every step marked **WRITE** changes Testnet state and needs its own explicit approval from a maintainer. This document grants none. Mainnet is out of scope.
+**Historical plan.** The results tables contain placeholders. Funded liquidity and a confirmed swap still require receipts and on-chain verification. See [project status](../STATUS.md) for the verified deployment evidence and current blockers. Every step marked **WRITE** changes Testnet state and needs separate maintainer approval.
 
 ## Rules for every step
 

@@ -1,36 +1,36 @@
 # Roadmap
 
-Each milestone is finished when its exit evidence exists, and not before. There are no dates or budgets here because none have been agreed. Current status is in [funding evidence](FUNDING_EVIDENCE.md).
+Each milestone is finished when its exit evidence exists. See [project status](STATUS.md) for the latest documented checks.
 
 ## 1. Backend readiness (this branch)
 
-Live quote path works against funded pools on the public RPC, with fail-closed gates, a readiness endpoint, reproducible evidence and a green CI.
+The read-only quote path has been exercised against public Soroswap reference pools. VELTRIXAE liquidity and executable swaps remain separate milestones.
 
 **Exit evidence:** CI passes on `main`, and `npm run evidence:testnet` records successful quotes with router parity.
 
 ## 2. Decisions that need a person
 
-- Answer the [license questions](LICENSE_REVIEW.md). Blocks redistribution and any aggregator deployment.
-- Correct VELTRIXAE/Contract's records, and decide how deployed source commit `133b18d` is made available, as listed in the [reconciliation](DEPLOYMENT_RECONCILIATION.md).
+- Answer the [license questions](internal/LICENSE_REVIEW.md). Blocks redistribution and any aggregator deployment.
+- Correct VELTRIXAE/Contract's records, and decide how deployed source commit `133b18d` is made available, as listed in the [reconciliation](STATUS.md).
 - Decide whether to redeploy from current Contract `main`. Its contracts differ materially from the deployed ones, including atomic initialization and the exact-output rounding fix.
 
 **Exit evidence:** recorded decisions, with links.
 
 ## 3. First real VELTRIXAE liquidity on Testnet
 
-Follow the [Testnet plan](TESTNET_LIVE_PLAN.md). It needs explicit approval for each state-changing step: TTL extension, pool creation and funding with test assets.
+Follow the [Testnet plan](internal/TESTNET_LIVE_PLAN.md). It needs explicit approval for each state-changing step: TTL extension, pool creation and funding with test assets.
 
 **Exit evidence:** real pool and token IDs with transaction receipts, `/readiness` reporting `funded`, and quote parity on the VELTRIXAE router.
 
 ## 4. Aggregator on Testnet and a wallet-approved swap
 
-Follow the [Testnet plan](TESTNET_LIVE_PLAN.md). It needs explicit approval, plus question 4 of the license review answered. Issues [01](issues/01-prepare-swap-ledger-check.md) and [02](issues/02-execution-deadline.md) must be settled first.
+Follow the [Testnet plan](internal/TESTNET_LIVE_PLAN.md). It needs explicit approval, plus question 4 of the license review answered. Issues [01](internal/issues/01-prepare-swap-ledger-check.md) and [02](internal/issues/02-execution-deadline.md) must be settled first.
 
 **Exit evidence:** aggregator ID, hash, admin and pause state verified; a Testnet swap prepared here, reviewed and signed by a wallet, and its receipt recorded.
 
 ## 5. Scale and operations
 
-Atomic snapshots ([issue 03](issues/03-atomic-snapshots.md)), an indexer for large factories, RPC failover, gateway rate limits and monitoring.
+Atomic snapshots ([issue 03](internal/issues/03-atomic-snapshots.md)), an indexer for large factories, RPC failover, gateway rate limits and monitoring.
 
 **Exit evidence:** measured quote success and latency at a stated pool count.
 
