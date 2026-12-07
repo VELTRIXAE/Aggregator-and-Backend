@@ -1,12 +1,12 @@
 # Project status
 
-VELTRIXAE is a Testnet project. The latest public readiness check found the verified Factory and Router, zero pools and no executable swaps. The separate aggregator remains undeployed. Recheck live conditions with `npm run verify:deployment` or `GET /api/v1/readiness`. [Live readiness](https://veltrixae.vercel.app/api/aggregator/readiness)
+On December 7, 2026 the Testnet rehearsal restored the Factory, Router and Pair WASM, funded one XLM/VTXTEST pool, and verified a separate immutable aggregator. The backend prepared an unsigned transaction. A dedicated local Testnet wallet simulated it again, signed it, and submitted it directly to Stellar RPC. Horizon confirmed success at ledger 6,130,885. [Public transaction](https://stellar.expert/explorer/testnet/tx/9ff8faa787f524f3a1b66f7c362be1f52d7d5acac0d02512897a268c0e418989)
 
 ## Deployment evidence
 
-The checked-in [manifest](../config/testnet.json) references a legacy AMM built from `133b18d00505108c26382cb44045abab48b51882`. The November 21 read-only report matched Factory, Router and uploaded Pair WASM hashes and confirmed the Router points to the Factory. Horizon returned seven matching successful historical receipts. The reported Pair code TTL was zero and there was no Pair instance to verify. Check code availability before attempting a pool creation. [RPC verification](evidence/testnet-verification-2026-11-21.json) · [Horizon checks](evidence/horizon-receipts-2026-11-21.json) · [Source and build provenance](internal/DEPLOYMENT_RECONCILIATION.md#reproduce-the-deployed-build)
+The [Testnet manifest](../config/testnet.json) pins the original Factory, Router and Pair hashes, the new aggregator hash, and exact asset identities. The [rehearsal record](evidence/testnet-wallet-swap-2026-12-07.json) includes restoration, pool creation and seeding, contract deployment, and the wallet's before and after balances. The [aggregator source](https://github.com/VELTRIXAE/Contract/tree/5a2f492ac4c14334d421a09c45d72622d2444b0f/contracts/testnet-aggregator) forwards a single route to the immutable Router and uses no upstream multi-adapter code.
 
-The historical receipts cover deployment and initialization. A funded pool and wallet-signed swap require separate public evidence, including a Pair ID, on-chain reserves and a confirmed transaction hash. The [Testnet setup guide](TESTNET_SETUP.md) describes the read-only checks.
+The receipt verifies the backend and local wallet flow. The hosted browser wallet flow still requires a separate acceptance test. Recheck the active deployment with `npm run verify:deployment`. [Historical AMM provenance](internal/DEPLOYMENT_RECONCILIATION.md#reproduce-the-deployed-build)
 
 ## Operational checks
 

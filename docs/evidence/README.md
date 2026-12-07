@@ -1,17 +1,12 @@
-# Read-only integration evidence
+# Integration evidence
 
-## Funded-pool and confirmed-swap demonstration — 2026-11-21
+## Funded pool and confirmed swap on December 7, 2026
 
-`testnet-funded-pool-2026-11-21.json` and
-`testnet-confirmed-swap-2026-11-21.json` record real Testnet observations, not
-mocked evidence: the pool file captures the test-only asset initialization,
-liquidity provisioning, quote and simulation responses; the swap file captures
-the confirmed transaction receipt and before/after balance changes. Both are
-pinned in SHA256SUMS. No mainnet activity and no synthetic liquidity are
-included. See [current remediation status](../internal/READINESS_REMEDIATION_2026-11-21.md)
-for explicit blockers and reproducible steps.
+The [Testnet wallet swap evidence](testnet-wallet-swap-2026-12-07.json) records
+AMM restoration, pool funding, aggregator deployment, and a successful
+wallet-signed swap confirmed independently by Stellar Horizon.
 
-## Latest checks — 2026-11-21
+## Historical checks — 2026-11-21
 
 See [current remediation status](../internal/READINESS_REMEDIATION_2026-11-21.md).
 `testnet-verification-2026-11-21.json` captures fresh read-only RPC checks;

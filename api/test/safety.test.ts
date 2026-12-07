@@ -63,9 +63,18 @@ test('preserved deployment evidence is unchanged and consistent with the active 
  assert.ok(completion.receipts.every((r:{status:string})=>r.status==='SUCCESS'));
  assert.equal(completion.receipts.reduce((sum:bigint,r:{feeChargedStroops:string})=>sum+BigInt(r.feeChargedStroops),0n),97114662n);
 });
-test('public status documents state zero pools and no executable swaps until a real pool is recorded',()=>{
- const record=JSON.parse(read('docs/evidence/contracts-testnet-deployment-2026-11-02.json'));
- assert.deepEqual(record.pools,[]);
- for(const file of ['README.md','docs/STATUS.md']) assert.match(read(file),/zero pools and no executable swaps/,file);
- assert.equal(manifestSchema.parse(JSON.parse(read('config/testnet.json'))).veltrixae,null);
+test('the active Testnet aggregator and assets match the recorded successful swap',()=>{
+ const evidence=JSON.parse(read('docs/evidence/testnet-wallet-swap-2026-12-07.json'));
+ const manifest=manifestSchema.parse(JSON.parse(read('config/testnet.json')));
+ assert.equal(evidence.network,'testnet');
+ assert.equal(evidence.swap.status,'SUCCESS');
+ assert.equal(evidence.horizonReceipt.successful,true);
+ assert.equal(evidence.horizonReceipt.hash,evidence.swap.hash);
+ assert.equal(evidence.horizonReceipt.source_account,evidence.swap.wallet);
+ assert.equal(evidence.horizonReceipt.ledger,evidence.swap.ledger);
+ assert.deepEqual(manifest.veltrixae,{aggregator:evidence.swap.aggregator,aggregatorWasmHash:evidence.aggregatorWasmHash});
+ assert.deepEqual(manifest.assets,[
+  {contract:evidence.pool.assetA,native:true},
+  {contract:evidence.pool.assetB,code:'VTXTEST',issuer:evidence.pool.issuer}
+ ]);
 });

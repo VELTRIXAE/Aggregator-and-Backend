@@ -30,6 +30,6 @@ The default API is at `http://localhost:3000/api/v1`. Use `/health` for process 
 
 ## Status
 
-The verified Testnet Factory and Router are recorded in the active manifest. The latest documented check found zero pools and no executable swaps. The separate aggregator is undeployed, and a funded VELTRIXAE pool and wallet-signed swap still need verifiable receipts. The project supports Testnet only.
+The Testnet rehearsal verified the restored AMM, a funded XLM/VTXTEST pool, and the independently deployed single-router aggregator. A local Testnet wallet exchanged 0.1 XLM for 9.9600698 VTXTEST through an unsigned transaction prepared by this API. [Confirmed swap receipt](docs/evidence/testnet-wallet-swap-2026-12-07.json)
 
 See [project status](docs/STATUS.md) for evidence and limits, the [public docs index](docs/README.md) for integration guides, and [CONTRIBUTING.md](CONTRIBUTING.md) for development and review.
