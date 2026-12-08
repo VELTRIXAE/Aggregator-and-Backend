@@ -103,17 +103,19 @@ test('manifest rejects ambiguous classic asset metadata and duplicate token cont
  }
 });
 test('prepares only fresh server-derived quotes against a verified aggregator',async()=>{
- let simulations=0;
+ let simulations=0, signingDeadline=0;
  const publicKey=StrKey.encodeEd25519PublicKey(Buffer.alloc(32,9));
  const req=quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000'});
  const configured={...manifest,veltrixae:{aggregator,aggregatorWasmHash:hash}};
  const chain=new StellarChain(configured,transport({simulateSwap:async(key,op,deadline)=>{
-  simulations++;assert.equal(key,publicKey);assert.ok(deadline>Date.now());assert.ok(op.toXDR().length>0);
+  simulations++;signingDeadline=deadline;assert.equal(key,publicKey);assert.ok(deadline>Date.now());assert.ok(op.toXDR().length>0);
   return {transactionXdr:'unsigned-fixture-not-a-live-transaction',resourceFee:'123',totalFee:'223',ledger:123};
  }}));
  const prepared=await chain.prepareSwap(req,publicKey);
  assert.equal(prepared.submitted,false);assert.equal(prepared.requiresWalletSignature,true);
  assert.equal(prepared.aggregator,aggregator);assert.equal(prepared.quote.amountIn,'10000');assert.equal(simulations,1);
+ assert.equal(prepared.transactionExpiresAt,signingDeadline);
+ assert.ok(signingDeadline>prepared.quote.expiresAt+90_000);
  await assert.rejects(()=>new StellarChain(manifest,transport()).prepareSwap(req,publicKey),/verified VELTRIXAE/);
  await assert.rejects(()=>chain.prepareSwap(req,'not a public key'),/public account/);
  const mixed=new StellarChain(configured,transport({simulateSwap:async()=>({transactionXdr:'fixture',resourceFee:'1',totalFee:'101',ledger:124})}));

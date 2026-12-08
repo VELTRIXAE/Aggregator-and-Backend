@@ -121,6 +121,7 @@ function integer(value: unknown): bigint {
 interface PoolIdentity { id: string; token0: string; token1: string; }
 type Deployment = NonNullable<Manifest['amm']>;
 const SAME_LEDGER_ATTEMPTS = 3;
+const SWAP_SIGNING_WINDOW_MS = 120_000;
 // getLatestLedger and simulations run concurrently but can straddle one ledger close. Reserves still have to agree exactly.
 const MAX_LATEST_LEDGER_SKEW = 1;
 export interface DiscoveryOptions { maxPools: number; pageSize: number; timeoutMs: number; }
@@ -333,10 +334,11 @@ export class StellarChain implements Chain {
       for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS; attempt++) {
         const estimate = quote(request, await this.snapshot());
         await this.validateQuote(estimate);
-        const simulated = await this.transport.simulateSwap(publicKey, this.swapOperation(estimate, publicKey), estimate.expiresAt);
+        const transactionExpiresAt = Math.floor((Date.now() + SWAP_SIGNING_WINDOW_MS) / 1000) * 1000;
+        const simulated = await this.transport.simulateSwap(publicKey, this.swapOperation(estimate, publicKey, transactionExpiresAt), transactionExpiresAt);
         if (simulated.ledger === estimate.ledger) {
           if (Date.now() >= estimate.expiresAt) throw new ServiceError('QUOTE_EXPIRED', 'Refresh the quote', 422);
-          return {...simulated, network: 'testnet', aggregator: this.manifest.veltrixae.aggregator, quote: estimate, requiresWalletSignature: true, submitted: false};
+          return {...simulated, network: 'testnet', aggregator: this.manifest.veltrixae.aggregator, quote: estimate, transactionExpiresAt, requiresWalletSignature: true, submitted: false};
         }
         if (simulated.ledger < estimate.ledger || Date.now() >= retryUntil) break;
       }
@@ -344,7 +346,7 @@ export class StellarChain implements Chain {
     }, {networkFirst:true});
   }
   // Returns only an unsigned invocation operation. Wallet must assemble, simulate and sign.
-  swapOperation(quote: import('./domain.js').Quote, recipient: string): xdr.Operation {
+  swapOperation(quote: import('./domain.js').Quote, recipient: string, transactionExpiresAt = quote.expiresAt): xdr.Operation {
     if (!StrKey.isValidEd25519PublicKey(recipient)) throw new ServiceError('INVALID_RECIPIENT','Expected a public account',400);
     if (Date.now() >= quote.expiresAt) throw new ServiceError('QUOTE_EXPIRED','Refresh the quote',422);
     const target = this.manifest.veltrixae?.aggregator;
@@ -358,6 +360,6 @@ export class StellarChain implements Chain {
     ];
     const distribution = xdr.ScVal.scvVec([xdr.ScVal.scvMap(fields.map(([key,val])=>new xdr.ScMapEntry({key:xdr.ScVal.scvSymbol(key),val})))]);
     return new Contract(target).call(quote.kind==='exactIn'?'swap_exact_tokens_for_tokens':'swap_tokens_for_exact_tokens',
-      new Address(quote.tokenIn).toScVal(),new Address(quote.tokenOut).toScVal(),nativeToScVal(BigInt(quote.kind==='exactIn'?quote.amountIn:quote.amountOut),{type:'i128'}),nativeToScVal(BigInt(quote.kind==='exactIn'?quote.minimumReceived:quote.maximumInput),{type:'i128'}),distribution,new Address(recipient).toScVal(),nativeToScVal(BigInt(Math.floor(quote.expiresAt/1000)),{type:'u64'}));
+      new Address(quote.tokenIn).toScVal(),new Address(quote.tokenOut).toScVal(),nativeToScVal(BigInt(quote.kind==='exactIn'?quote.amountIn:quote.amountOut),{type:'i128'}),nativeToScVal(BigInt(quote.kind==='exactIn'?quote.minimumReceived:quote.maximumInput),{type:'i128'}),distribution,new Address(recipient).toScVal(),nativeToScVal(BigInt(Math.floor(transactionExpiresAt/1000)),{type:'u64'}));
   }
 }
