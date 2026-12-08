@@ -1,6 +1,6 @@
 # Backend documentation
 
-- [Status](STATUS.md), [roadmap](ROADMAP.md)
+- [Live Testnet status and confirmed swap](STATUS.md), [roadmap](ROADMAP.md)
 - [Architecture](ARCHITECTURE.md), [aggregation](AGGREGATION.md), [routing](ROUTING.md)
 - [API reference](API.md), [OpenAPI](openapi.json)
 - [Contract integration](CONTRACT_INTEGRATION.md), [frontend integration](FRONTEND_INTEGRATION.md)
