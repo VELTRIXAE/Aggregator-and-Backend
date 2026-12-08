@@ -1,0 +1,54 @@
+{
+  "network": "testnet",
+  "contractSourceCommit": "d1604bb19a00123d3d6a8f0f72e9932b5e35d78e",
+  "manifest": "../../config/testnet-live.json",
+  "transactions": [
+    {
+      "label": "Upload veltrixae_amm",
+      "hash": "95ef56b0ecf614e6a15c0f8263d463de0d31e74f0f85cf6d1efd8ef8709a0c60",
+      "ledger": 6137272,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAADQAAACDXQsYDAZSPN0k45QN2xa3ncns8grCaGbD6OMT5ipjQtA=="
+    },
+    {
+      "label": "Deploy veltrixae_amm",
+      "hash": "335e1af0b9456e3d6db81ca299adb1c492143b5bcb5bdf8edbdfa164a107ef28",
+      "ledger": 6137273,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAAEgAAAAFAoDZOfA4l+GaLNCAVXDCPfLpHgY6o2jtVgwm0xjCvHQ=="
+    },
+    {
+      "label": "Deploy veltrixae_testnet_aggregator",
+      "hash": "02be5207566d4e3f091a8ccaa1beabff03d0e642725e6a44e1ae649eac783676",
+      "ledger": 6137274,
+      "source": "GDXAPVCN3ASSNL2DLOMPAYKQBL7MSHGWN5R2AFA46PJ3KEHRVMF66H5B",
+      "result": "AAAAEgAAAAFlBs0sqnFkpEipF4stanfVGOktSStM6MiIfO0dMTOpgw=="
+    },
+    {
+      "label": "Seed replacement AMM XLM / VTXTEST pool",
+      "hash": "e2b834679d391caec3603b3117f9dfef4c41348688c9193a3ae2a0d3a2b8b03a",
+      "ledger": 6137275,
+      "source": "GBQGPHTYF4S3P426CSZ3RWC2GQOMBZYCZYUB7GFUDV6FN6T3ZMGD4TE7",
+      "result": "AAAAEAAAAAEAAAADAAAACgAAAAAAAAAAAAAAAAX14QAAAAAKAAAAAAAAAAAAAAACVAvkAAAAAAoAAAAAAAAAAAAAAAAF9eEA"
+    }
+  ],
+  "localPreviewSwap": {
+    "hash": "fd1ce4fb5d5a66d17ec1b4bf650c8ea9a367fdcc06dd3224e7e3a8c774c126ce",
+    "network": "testnet",
+    "status": "SUCCESS",
+    "ledger": 6137289,
+    "amounts": [
+      "1000000",
+      "98715803"
+    ],
+    "feeStroops": "15542",
+    "createdAt": "2026-12-08T06:08:14Z",
+    "signatureValid": true,
+    "previewEnvelopeMatched": true,
+    "amm": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+    "ammWasmHash": "d742c60301948f374938e50376c5ade7727b3c82b09a19b0fa38c4f98a98d0b4",
+    "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+    "source": "GAR7G7ZD6VWYJA2MZJX4IELK7C2ILJ6VYOZ6WQFIA7QLOIBYSCFKJ6JN",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/fd1ce4fb5d5a66d17ec1b4bf650c8ea9a367fdcc06dd3224e7e3a8c774c126ce"
+  }
+}
