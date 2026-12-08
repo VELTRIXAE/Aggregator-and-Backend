@@ -50,5 +50,24 @@
     "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
     "source": "GAR7G7ZD6VWYJA2MZJX4IELK7C2ILJ6VYOZ6WQFIA7QLOIBYSCFKJ6JN",
     "explorer": "https://stellar.expert/explorer/testnet/tx/fd1ce4fb5d5a66d17ec1b4bf650c8ea9a367fdcc06dd3224e7e3a8c774c126ce"
+  },
+  "liveFreighterSwap": {
+    "hash": "ac700bc131927a778d2ba83a5138d494950dfbcf78324dcdbfe604bfba7d89ef",
+    "network": "testnet",
+    "status": "SUCCESS",
+    "ledger": 6137412,
+    "amounts": [
+      "1000000",
+      "96783046"
+    ],
+    "feeStroops": "15542",
+    "createdAt": "2026-12-08T06:18:29Z",
+    "signatureValid": true,
+    "liveEnvelopeMatched": true,
+    "website": "https://veltrixae.com",
+    "amm": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+    "ammWasmHash": "d742c60301948f374938e50376c5ade7727b3c82b09a19b0fa38c4f98a98d0b4",
+    "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/ac700bc131927a778d2ba83a5138d494950dfbcf78324dcdbfe604bfba7d89ef"
   }
 }
