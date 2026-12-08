@@ -14,7 +14,7 @@ export const quoteRequest = z.object({
 }).strict().refine(v => v.tokenIn !== v.tokenOut, 'Tokens must differ');
 export const prepareRequest = z.object({quote: quoteRequest, publicKey: z.string().refine(StrKey.isValidEd25519PublicKey, 'Expected a public account')}).strict();
 export interface SimulatedSwap { transactionXdr: string; resourceFee: string; totalFee: string; ledger: number; }
-export interface PreparedSwap extends SimulatedSwap { network: 'testnet'; aggregator: string; quote: Quote; requiresWalletSignature: true; submitted: false; }
+export interface PreparedSwap extends SimulatedSwap { network: 'testnet'; aggregator: string; quote: Quote; transactionExpiresAt?: number; requiresWalletSignature: true; submitted: false; }
 export type QuoteRequest = z.infer<typeof quoteRequest>;
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const deployment = z.object({factory: contractId, router: contractId, factoryWasmHash: hash, routerWasmHash: hash, pairWasmHash: hash}).strict();

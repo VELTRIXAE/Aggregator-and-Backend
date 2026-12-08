@@ -1,18 +1,25 @@
-import { bounded, MAX_I128, ServiceError, type Pool, type Quote, type QuoteRequest, type Route, type Snapshot } from './domain.js';
-// Use checked i128 arithmetic and integer rounding for constant-product quotes.
-function mul(a: bigint, b: bigint) { const v = a * b; if (v > MAX_I128) throw new ServiceError('AMOUNT_OVERFLOW', 'Route exceeds contract arithmetic limits', 422); return v; }
+import { bounded, ServiceError, type Pool, type Quote, type QuoteRequest, type Route, type Snapshot } from './domain.js';
+// Match the replacement pool's bounds and fee-adjusted constant-product arithmetic.
+export const AMM_AMOUNT_CAP = 10n ** 19n;
+function poolAmount(value: bigint): bigint {
+  if (value <= 0n || value > AMM_AMOUNT_CAP) {
+    throw new ServiceError('INSUFFICIENT_LIQUIDITY', 'Amount exceeds the pool bounds or rounds to zero', 422);
+  }
+  return value;
+}
+const ceil = (numerator: bigint, denominator: bigint) => (numerator + denominator - 1n) / denominator;
 export function output(input: bigint, rin: bigint, rout: bigint): bigint {
-  bounded(input); bounded(rin); bounded(rout);
-  const fee = (mul(input, 3n) + 999n) / 1000n;
-  const adjusted = input - fee, denominator = rin + adjusted;
-  if (denominator > MAX_I128) throw new ServiceError('AMOUNT_OVERFLOW', 'Route exceeds contract arithmetic limits', 422);
-  return bounded(mul(adjusted, rout) / denominator);
+  poolAmount(input); poolAmount(rin); poolAmount(rout); poolAmount(rin + input);
+  const net = input * 997n / 1000n;
+  return poolAmount(net * rout / (rin + net));
 }
 export function input(out: bigint, rin: bigint, rout: bigint): bigint {
-  bounded(out); bounded(rin); bounded(rout);
+  poolAmount(out); poolAmount(rin); poolAmount(rout);
   if (out >= rout) throw new ServiceError('INSUFFICIENT_LIQUIDITY', 'Output exceeds available reserves', 422);
-  const numerator = mul(mul(rin, out), 1000n), denominator = mul(rout - out, 997n);
-  return bounded((numerator + denominator - 1n) / denominator + 1n);
+  const net = poolAmount(ceil(rin * out, rout - out));
+  const gross = ceil(net * 1000n, 997n);
+  poolAmount(rin + gross);
+  return gross;
 }
 function reserves(pool: Pool, from: string): [bigint, bigint] {
   if (from !== pool.token0 && from !== pool.token1) throw new ServiceError('INVALID_ROUTE', 'Pool does not contain token', 422);
@@ -30,9 +37,6 @@ export function routeAmounts(kind: QuoteRequest['kind'], amount: bigint, path: s
   for (let i = used.length - 1; i >= 0; i--) {
     const [rin, rout] = reserves(used[i]!, path[i]!);
     values[i] = input(values[i + 1]!, rin, rout);
-    // The inverse formula can underfund after the pair's fee rounding: its constant-product check would reject
-    // this swap, so never advertise it. output(in) >= out is equivalent to that check.
-    if (output(values[i]!, rin, rout) < values[i + 1]!) throw new ServiceError('INSUFFICIENT_LIQUIDITY', 'Exact output cannot be funded after fee rounding', 422);
   }
   return values;
 }
@@ -79,13 +83,14 @@ export function findRoutes(req: QuoteRequest, pools: Pool[], stats?: RouteSearch
     return x === y ? a.pools.length - b.pools.length || (keyA < keyB ? -1 : keyA > keyB ? 1 : 0) : (x > y ? 1 : -1) * (req.kind === 'exactIn' ? -1 : 1);
   }).slice(0, 20);
 }
+const clipMaximum = (value: bigint) => value > AMM_AMOUNT_CAP ? AMM_AMOUNT_CAP : value;
 export function quote(req: QuoteRequest, snapshot: Snapshot, now = Date.now()): Quote {
   if (now - snapshot.observedAt >= 15000 || snapshot.observedAt > now) throw new ServiceError('STALE_STATE', 'Pool snapshot is too old');
   const routes = findRoutes(req, snapshot.pools), selectedRoute = routes[0];
   if (!selectedRoute) throw new ServiceError('NO_LIQUIDITY', 'No supported route for this amount', 422);
   const {amountIn, amountOut} = selectedRoute;
   const minimumReceived = req.kind === 'exactOut' ? amountOut : (BigInt(amountOut) * BigInt(10000 - req.slippageBps) / 10000n).toString();
-  const maximumInput = req.kind === 'exactIn' ? amountIn : ((BigInt(amountIn) * BigInt(10000 + req.slippageBps) + 9999n) / 10000n).toString();
+  const maximumInput = req.kind === 'exactIn' ? amountIn : (clipMaximum(ceil(BigInt(amountIn) * BigInt(10000 + req.slippageBps), 10000n))).toString();
   bounded(BigInt(minimumReceived)); bounded(BigInt(maximumInput));
   return {network:'testnet', kind:req.kind, tokenIn:req.tokenIn, tokenOut:req.tokenOut, amountIn, amountOut, minimumReceived, maximumInput, slippageBps:req.slippageBps, routes, selectedRoute, ledger:snapshot.ledger, observedAt:snapshot.observedAt, expiresAt:snapshot.observedAt + 15000, executable:false, networkFee:null};
 }

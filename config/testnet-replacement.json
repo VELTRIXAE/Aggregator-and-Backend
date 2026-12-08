@@ -1,0 +1,25 @@
+{
+  "network": "testnet",
+  "amm": {
+    "factory": "CCNGFQGZVGURCJKMCFASJZWPKVS3EF5U5ZNKMYKJZEI3T2JJZZ7TIJIH",
+    "router": "CCNGFQGZVGURCJKMCFASJZWPKVS3EF5U5ZNKMYKJZEI3T2JJZZ7TIJIH",
+    "factoryWasmHash": "2ee29ebc6774c9da38e8a1f5fba7c18b27d43273fc51f15dfc3681fd44c94d51",
+    "routerWasmHash": "2ee29ebc6774c9da38e8a1f5fba7c18b27d43273fc51f15dfc3681fd44c94d51",
+    "pairWasmHash": "2ee29ebc6774c9da38e8a1f5fba7c18b27d43273fc51f15dfc3681fd44c94d51"
+  },
+  "veltrixae": {
+    "aggregator": "CD7OGCQTL3CXVSKYSPCJ2R363T4QBC7ZVV2PC2BWKSKBPDOMN2S6Q2N5",
+    "aggregatorWasmHash": "a78abdf07ae12a9a91c7bbd23fd62eef6d5db8061bcb99669bcf965d26f3f1df"
+  },
+  "assets": [
+    {
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "native": true
+    },
+    {
+      "contract": "CATUXA73GNIFNYHQC2UOMNSKITZGMXN2TBNRATWP6ELFCTLU6C6MZMKO",
+      "code": "VTXTEST",
+      "issuer": "GCAJANNSDG6ZRFZFPGGMZYWXZBA4YL2GW2SJMGL77S5XRU7EQFEX3LK6"
+    }
+  ]
+}

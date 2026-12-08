@@ -103,17 +103,19 @@ test('manifest rejects ambiguous classic asset metadata and duplicate token cont
  }
 });
 test('prepares only fresh server-derived quotes against a verified aggregator',async()=>{
- let simulations=0;
+ let simulations=0, signingDeadline=0;
  const publicKey=StrKey.encodeEd25519PublicKey(Buffer.alloc(32,9));
  const req=quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000'});
  const configured={...manifest,veltrixae:{aggregator,aggregatorWasmHash:hash}};
  const chain=new StellarChain(configured,transport({simulateSwap:async(key,op,deadline)=>{
-  simulations++;assert.equal(key,publicKey);assert.ok(deadline>Date.now());assert.ok(op.toXDR().length>0);
+  simulations++;signingDeadline=deadline;assert.equal(key,publicKey);assert.ok(deadline>Date.now());assert.ok(op.toXDR().length>0);
   return {transactionXdr:'unsigned-fixture-not-a-live-transaction',resourceFee:'123',totalFee:'223',ledger:123};
  }}));
  const prepared=await chain.prepareSwap(req,publicKey);
  assert.equal(prepared.submitted,false);assert.equal(prepared.requiresWalletSignature,true);
  assert.equal(prepared.aggregator,aggregator);assert.equal(prepared.quote.amountIn,'10000');assert.equal(simulations,1);
+ assert.equal(prepared.transactionExpiresAt,signingDeadline);
+ assert.ok(signingDeadline>prepared.quote.expiresAt+90_000);
  await assert.rejects(()=>new StellarChain(manifest,transport()).prepareSwap(req,publicKey),/verified VELTRIXAE/);
  await assert.rejects(()=>chain.prepareSwap(req,'not a public key'),/public account/);
  const mixed=new StellarChain(configured,transport({simulateSwap:async()=>({transactionXdr:'fixture',resourceFee:'1',totalFee:'101',ledger:124})}));
@@ -422,6 +424,9 @@ test('batched code verification hashes real bytes, links instance to code and fa
  const good=withEntries([codeEntry(),instance(factory),instance(router)]);
  assert.deepEqual([...(await good.t.codeHashes([factory,router],[hex])).entries()],[[factory,hex],[router,hex]]);
  assert.deepEqual(good.calls,[3],'one RPC call for every contract');
+ const shared=withEntries([codeEntry(),instance(factory)]);
+ assert.deepEqual([...(await shared.t.codeHashes([factory,factory,factory],[hex])).entries()],[[factory,hex]]);
+ assert.deepEqual(shared.calls,[2],'a pool sharing registry and router roles is read once');
  const fails=async(entries:unknown[],code:string)=>assert.rejects(()=>withEntries(entries).t.codeHashes([factory],[hex]),(e:unknown)=>e instanceof ServiceError&&e.code===code,code);
  await fails([codeEntry(Buffer.from('tampered')),instance(factory)],'CONTRACT_MISMATCH');
  await fails([instance(factory)],'CONTRACT_NOT_FOUND');
@@ -438,7 +443,7 @@ test('batched code verification hashes real bytes, links instance to code and fa
 });
 test('large contract sets are split at the RPC ledger-entry limit',async()=>{
  const t=new StellarTransport('https://soroban-testnet.stellar.org',1000);const calls:number[]=[];
- const ids=Array.from({length:250},(_,i)=>StrKey.encodeContract(Buffer.alloc(32,i%200+1).fill(i>>8,0,1)));
+ const ids=Array.from({length:250},(_,i)=>StrKey.encodeContract(Buffer.alloc(32).fill(i,0,1)));
  Object.assign(t,{server:{getLedgerEntries:async(...keys:unknown[])=>{calls.push(keys.length);return {entries:[],latestLedger:100};}}});
  await assert.rejects(()=>t.codeHashes(ids,['a'.repeat(64)]),/missing or archived/);
  assert.deepEqual(calls,[200,51]);

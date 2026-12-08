@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { input, output, quote, routeAmounts } from '../src/routing.js';
+import { AMM_AMOUNT_CAP, input, output, quote, routeAmounts } from '../src/routing.js';
 import { MAX_I128, quoteRequest } from '../src/domain.js';
 import { A,B,C,address,pool,snapshot } from './fixtures.js';
 const req = (overrides={}) => quoteRequest.parse({tokenIn:A,tokenOut:B,amount:'10000',...overrides});
-test('exact-input rounding follows pinned constant-product library, including ceil fee',()=>{
+test('exact-input rounding applies the fee before pricing the net input',()=>{
   assert.equal(output(1001n,1000000n,2000000n),1992n);
   assert.equal(output(10000n,1000000n,2000000n),19743n);
 });
-test('exact-output matches upstream ceil division plus one',()=>{
+test('exact-output uses the smallest input that funds the output',()=>{
   const out=10000n, rin=1000000n, rout=2000000n;
-  const n=rin*out*1000n,d=(rout-out)*997n;
-  assert.equal(input(out,rin,rout),(n+d-1n)/d+1n);
-  assert.ok(output(input(out,rin,rout),rin,rout)>=out);
+  const required=input(out,rin,rout);
+  assert.ok(output(required,rin,rout)>=out);
+  assert.ok(output(required-1n,rin,rout)<out);
 });
 test('slippage floors minimum and ceils maximum in base units',()=>{
   const q=quote(req(),snapshot());
@@ -72,13 +72,11 @@ test('exact input is monotonic and exact output funds the requested amount for a
     }
   }
 });
-test('exact-output routes the pair would reject after fee rounding are never advertised',()=>{
-  // Found by fuzzing the deployed formula: ceil(in*out*1000/((rout-out)*997))+1 underfunds these inputs by a few base units.
+test('exact-output quotes fund edge cases where rounding the fee last failed',()=>{
   for(const [rin,rout,out] of [[400142939n,225402188312938n,24865236663858n],[582552658119n,5921n,4683n]] as const){
-    const required=input(out,rin,rout);
-    const fee=(required*3n+999n)/1000n;
-    assert.ok((rin+required-fee)*(rout-out)<rin*rout,'fixture must violate the constant-product check');
-    assert.throws(()=>quote(req({kind:'exactOut',amount:out.toString()}),snapshot([pool(address(4),A,B,rin.toString(),rout.toString())])),/No supported route/);
+    const q=quote(req({kind:'exactOut',amount:out.toString()}),snapshot([pool(address(4),A,B,rin.toString(),rout.toString())]));
+    assert.ok(output(BigInt(q.amountIn),rin,rout)>=out);
+    assert.ok(output(BigInt(q.amountIn)-1n,rin,rout)<out);
   }
 });
 test('every advertised exact-output route satisfies the constant-product check on each hop',()=>{
@@ -97,10 +95,10 @@ test('exact-output slippage ceiling and exact-input floor cannot round to an unu
   const q=quote(req({amount:'10',slippageBps:0}),snapshot());
   assert.equal(q.minimumReceived,q.amountOut);assert.equal(q.maximumInput,q.amountIn);
 });
-test('amounts stay integer strings across decimals-independent base units near i128 limits',()=>{
-  const reserve=(MAX_I128/1000n).toString();
-  // 10^17 * 2*10^19 stays inside i128 and is well beyond Number.MAX_SAFE_INTEGER.
-  const q=quote(req({amount:'100000000000000000'}),snapshot([pool(address(4),A,B,'10000000000000000000','20000000000000000000')]));
-  assert.match(q.amountOut,/^[1-9][0-9]*$/);assert.equal(q.amountOut,output(10n**17n,10n**19n,2n*10n**19n).toString());assert.ok(q.selectedRoute.priceImpactBps>=0&&q.selectedRoute.priceImpactBps<=10000);
+test('amounts stay integer strings near the pool limits',()=>{
+  const reserve=AMM_AMOUNT_CAP.toString();
+  // These reserve and amount values are well beyond Number.MAX_SAFE_INTEGER.
+  const q=quote(req({amount:'100000000000000000'}),snapshot([pool(address(4),A,B,'6000000000000000000','9000000000000000000')]));
+  assert.match(q.amountOut,/^[1-9][0-9]*$/);assert.equal(q.amountOut,output(10n**17n,6n*10n**18n,9n*10n**18n).toString());assert.ok(q.selectedRoute.priceImpactBps>=0&&q.selectedRoute.priceImpactBps<=10000);
   assert.throws(()=>quote(req({amount:reserve}),snapshot([pool(address(4),A,B,reserve,reserve)])),/No supported route/);
 });
