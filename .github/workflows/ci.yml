@@ -18,6 +18,10 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run benchmark:routing
+      - name: Check the Testnet benchmark plan without submitting transactions
+        run: |
+          npm exec -- tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --module NodeNext --types node --skipLibCheck api/bench/testnet.ts
+          npm run benchmark:testnet
       - run: npm run docs:api
       - run: git diff --exit-code -- docs/openapi.json
       - run: npm audit --audit-level=moderate

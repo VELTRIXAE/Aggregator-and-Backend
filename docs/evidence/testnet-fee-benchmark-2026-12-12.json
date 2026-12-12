@@ -1,0 +1,102 @@
+{
+  "network": "testnet",
+  "apiUrl": "https://veltrixae-api-production.up.railway.app",
+  "startedAt": "2026-12-12T07:45:42.906Z",
+  "scenarios": [
+    {
+      "scenario": "XLM → VTXTEST exact input",
+      "hash": "e09930f62057616d4d419932b1bbfffa2d2e29c14a73a5e1c323cf5a5760dd25",
+      "ledger": 6207581,
+      "confirmedAt": "2026-12-12T07:45:56.000Z",
+      "confirmationMs": 2669,
+      "estimatedFeeStroops": "20523",
+      "resourceFeeEstimateStroops": "20423",
+      "chargedFeeStroops": "15542",
+      "amountsBaseUnits": {
+        "xlmIn": "500000",
+        "vtxtestOut": "46317206"
+      }
+    },
+    {
+      "scenario": "VTXTEST → XLM exact output",
+      "hash": "13d5624facdd31ac53225491589e3f5615a11c5a3bfe491d056fc80f6199a05b",
+      "ledger": 6207582,
+      "confirmedAt": "2026-12-12T07:46:01.000Z",
+      "confirmationMs": 2676,
+      "estimatedFeeStroops": "20526",
+      "resourceFeeEstimateStroops": "20426",
+      "chargedFeeStroops": "15545",
+      "amountsBaseUnits": {
+        "vtxtestIn": "9283396",
+        "xlmOut": "100000"
+      }
+    },
+    {
+      "scenario": "XLM → VTXTEST exact output",
+      "hash": "19acb3b8bb7956aa35d58eb9940e26e43d2f191abb57b8212e630473c84e20bf",
+      "ledger": 6207583,
+      "confirmedAt": "2026-12-12T07:46:06.000Z",
+      "confirmationMs": 2675,
+      "estimatedFeeStroops": "20524",
+      "resourceFeeEstimateStroops": "20424",
+      "chargedFeeStroops": "15543",
+      "amountsBaseUnits": {
+        "xlmIn": "108378",
+        "vtxtestOut": "10000000"
+      }
+    },
+    {
+      "scenario": "VTXTEST → XLM exact input",
+      "hash": "7030259cdc0461aceb707a6ba349d8ef9d7f2eb85d18ee91bee3cad899d22071",
+      "ledger": 6207584,
+      "confirmedAt": "2026-12-12T07:46:11.000Z",
+      "confirmationMs": 2768,
+      "estimatedFeeStroops": "20525",
+      "resourceFeeEstimateStroops": "20425",
+      "chargedFeeStroops": "15544",
+      "amountsBaseUnits": {
+        "vtxtestIn": "5000000",
+        "xlmOut": "53891"
+      }
+    },
+    {
+      "scenario": "Deposit liquidity",
+      "hash": "2dffa9a11dce99f2b20d52b60b7edf0128160aa52ad4e2132729071afdeb87fe",
+      "ledger": 6207585,
+      "confirmedAt": "2026-12-12T07:46:16.000Z",
+      "confirmationMs": 2682,
+      "estimatedFeeStroops": "64755",
+      "resourceFeeEstimateStroops": "64655",
+      "chargedFeeStroops": "53981",
+      "amountsBaseUnits": {
+        "xlmIn": "100000",
+        "vtxtestIn": "9254724",
+        "sharesMinted": "96195"
+      }
+    },
+    {
+      "scenario": "Withdraw liquidity",
+      "hash": "ee9a50f0f95f98af73a87f950ee4dbf8b4e546c476390219df3e7e2db602a473",
+      "ledger": 6207586,
+      "confirmedAt": "2026-12-12T07:46:21.000Z",
+      "confirmationMs": 4906,
+      "estimatedFeeStroops": "19549",
+      "resourceFeeEstimateStroops": "19449",
+      "chargedFeeStroops": "14568",
+      "amountsBaseUnits": {
+        "xlmOut": "99999",
+        "vtxtestOut": "9254723",
+        "sharesBurned": "96195"
+      }
+    }
+  ],
+  "pool": {
+    "id": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+    "order": [
+      "XLM",
+      "VTXTEST"
+    ]
+  },
+  "account": "GAWBRGNQWEHQVACSB7JSDC27MUVIFNE4NJK36BF4E6GCGADUZOFIIFPN",
+  "trustline": "1ddd4ba08dc8981f68163121fa89df230aaae43d1982c6e272274fec1f19c43f"
+}
