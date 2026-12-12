@@ -282,9 +282,27 @@ export class StellarChain implements Chain {
         else liquidity = {...liquidity,code};
       }
     }
-    if (!this.manifest.veltrixae) blockers.push('AGGREGATOR_NOT_DEPLOYED');
+    const amm = this.manifest.amm, forwarder = this.manifest.veltrixae;
+    if (!forwarder) blockers.push('AGGREGATOR_NOT_DEPLOYED');
+    const aggregator: Readiness['aggregator'] = {
+      status: !forwarder ? 'not-deployed' : deployment.status === 'verified' && liquidity.code === null ? 'verified' : 'unknown',
+    };
     const quotesAvailable = deployment.status === 'verified' && liquidity.status === 'funded';
-    return {...report,ledger,deployment,liquidity,aggregator:{status:!this.manifest.veltrixae?'not-deployed':deployment.status==='verified'&&liquidity.code===null?'verified':'unknown'},quotesAvailable,swapPreparationAvailable:quotesAvailable&&!!this.manifest.veltrixae&&blockers.length===0,blockers};
+    const readiness: Readiness = {
+      ...report, ledger, deployment, liquidity, aggregator, quotesAvailable,
+      swapPreparationAvailable: quotesAvailable && !!forwarder && blockers.length === 0,
+      blockers,
+    };
+    if (amm && deployment.status === 'verified') {
+      readiness.verifiedContracts = {
+        factory: {id: amm.factory, wasmSha256: amm.factoryWasmHash},
+        router: {id: amm.router, wasmSha256: amm.routerWasmHash},
+      };
+      if (forwarder && aggregator.status === 'verified') {
+        readiness.verifiedContracts.aggregator = {id: forwarder.aggregator, wasmSha256: forwarder.aggregatorWasmHash};
+      }
+    }
+    return readiness;
   }
   async tokens(): Promise<Token[]> {
     return this.metadata.get(() => this.guarded(async () => {
