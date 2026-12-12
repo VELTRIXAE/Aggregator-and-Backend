@@ -103,7 +103,70 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "additionalProperties": true,
+                  "properties": {
+                    "verifiedContracts": {
+                      "type": "object",
+                      "required": [
+                        "factory",
+                        "router"
+                      ],
+                      "description": "Testnet contract IDs and WASM SHA-256 digests matched by the readiness check.",
+                      "properties": {
+                        "factory": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "wasmSha256"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^C[A-Z2-7]{55}$"
+                            },
+                            "wasmSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        },
+                        "router": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "wasmSha256"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^C[A-Z2-7]{55}$"
+                            },
+                            "wasmSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        },
+                        "aggregator": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "wasmSha256"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^C[A-Z2-7]{55}$"
+                            },
+                            "wasmSha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

@@ -399,12 +399,17 @@ test('readiness reports observed gates truthfully and never claims more than was
  assert.equal(funded.quotesAvailable,true);assert.equal(funded.swapPreparationAvailable,false);assert.deepEqual(funded.blockers,['AGGREGATOR_NOT_DEPLOYED']);
  const ready=await new StellarChain(withAggregator,transport()).readiness();
  assert.equal(ready.swapPreparationAvailable,true);assert.deepEqual(ready.blockers,[]);assert.equal(ready.aggregator.status,'verified');
+ assert.deepEqual(ready.verifiedContracts,{
+  factory:{id:factory,wasmSha256:hash},router:{id:router,wasmSha256:hash},aggregator:{id:aggregator,wasmSha256:hash},
+ });
+ assert.equal(funded.verifiedContracts?.aggregator,undefined);
  const wrongCode=await new StellarChain(manifest,transport({wasm:async()=>Buffer.from('changed')})).readiness();
  assert.deepEqual(wrongCode.deployment,{status:'failed',code:'CONTRACT_MISMATCH'});assert.deepEqual(wrongCode.blockers,['AMM_UNVERIFIED','AGGREGATOR_NOT_DEPLOYED']);assert.equal(wrongCode.liquidity.status,'unknown');
  const wrongNet=await new StellarChain(manifest,transport({network:async()=>({passphrase:Networks.PUBLIC})})).readiness();
  assert.equal(wrongNet.networkVerified,false);assert.ok(wrongNet.blockers.includes('NETWORK_UNVERIFIED'));assert.equal(wrongNet.quotesAvailable,false);
  const unconfigured=await new StellarChain({...manifest,amm:null},transport()).readiness();
  assert.equal(unconfigured.deployment.status,'not-configured');assert.ok(unconfigured.blockers.includes('AMM_NOT_CONFIGURED'));
+ for (const unavailable of [wrongCode,wrongNet,unconfigured]) assert.equal(unavailable.verifiedContracts,undefined);
  // A slow or skewed read leaves liquidity unknown; it must never be reported as empty.
  const skew=await new StellarChain(manifest,transport({latest:async()=>({sequence:1,closeTime:String(Math.floor(Date.now()/1000))})})).readiness();
  assert.equal(skew.liquidity.status,'unknown');assert.equal(skew.liquidity.code,'INCONSISTENT_STATE');assert.equal(skew.quotesAvailable,false);

@@ -8,6 +8,18 @@ import { quote } from './routing.js';
 import { Cache } from './chain.js';
 const jsonObject = {type:'object',additionalProperties:true};
 const responses = {200:jsonObject,400:jsonObject,404:jsonObject,422:jsonObject,429:jsonObject,503:jsonObject,504:jsonObject};
+const verifiedContractJson = {
+  type:'object', required:['id','wasmSha256'],
+  properties:{id:{type:'string',pattern:'^C[A-Z2-7]{55}$'},wasmSha256:{type:'string',pattern:'^[a-f0-9]{64}$'}},
+};
+const readinessResponses = {...responses,200:{
+  ...jsonObject,
+  properties:{verifiedContracts:{
+    type:'object', required:['factory','router'],
+    description:'Testnet contract IDs and WASM SHA-256 digests matched by the readiness check.',
+    properties:{factory:verifiedContractJson,router:verifiedContractJson,aggregator:verifiedContractJson},
+  }},
+}};
 const quoteJson = z.toJSONSchema(quoteRequest, {io:'input',target:'draft-7'});
 // Zod refinements (checksums and distinct tokens) are applied again in handlers.
 export async function buildApp(chain: Chain, origins: string[] = [], logging = false, trustedProxies: string[] = []) {
@@ -40,7 +52,7 @@ export async function buildApp(chain: Chain, origins: string[] = [], logging = f
   });
   app.setNotFoundHandler((_request,reply) => reply.code(404).send({error:{code:'NOT_FOUND',message:'Endpoint not found'}}));
   app.get('/api/v1/health',{schema:{summary:'Process liveness; does not imply chain readiness',response:responses}},async()=>({status:'ok',service:'VELTRIXAE Aggregator',network:'testnet'}));
-  app.get('/api/v1/readiness',{schema:{summary:'Observed deployment, liquidity and aggregator gates; mainnet is always disabled',response:responses}},async()=>pendingReadiness.get(()=>bounded(()=>chain.readiness())));
+  app.get('/api/v1/readiness',{schema:{summary:'Observed deployment, liquidity and aggregator gates; mainnet is always disabled',response:readinessResponses}},async()=>pendingReadiness.get(()=>bounded(()=>chain.readiness())));
   app.get('/api/v1/network/status',{schema:{summary:'Live RPC network and latest ledger',response:responses}},async()=>bounded(()=>chain.status()));
   app.get('/api/v1/tokens',{schema:{summary:'On-chain metadata; no trust or issuer endorsement',response:responses}},async()=>({tokens:await bounded(()=>chain.tokens())}));
   app.get('/api/v1/pools',{schema:{summary:'Fresh verified factory pools and reserves',response:responses}},async()=>bounded(()=>chain.snapshot()));

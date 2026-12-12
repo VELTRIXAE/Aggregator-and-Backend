@@ -30,3 +30,10 @@ Swap preparation body is `{quote: QuoteRequest, publicKey: string}` with an Ed25
 The existing /pools endpoint returns a complete bounded snapshot, not a paginated/truncated routing universe. Operators configure discovery batches and caps through the environment; exceeding them returns POOL_LIMIT or DISCOVERY_TIMEOUT. Empty pools/tokens are valid for the currently deployed empty VELTRIXAE Factory. Quotes return NO_LIQUIDITY until funded routes exist. The absent separate aggregator yields NOT_CONFIGURED for swap preparation. Read simulations requiring archived-state restoration return RESTORATION_REQUIRED without submitting a restore transaction.
 
 Readiness reports `mainnetEnabled:false`, `custody:'none'` and `submitsTransactions:false`, and its `blockers` are `NETWORK_UNVERIFIED`, `AMM_NOT_CONFIGURED`, `AMM_UNVERIFIED`, `NO_POOLS`, `NO_FUNDED_POOLS` or `AGGREGATOR_NOT_DEPLOYED`. `liquidity.status` is `funded`, `unfunded`, `empty` or `unknown`. When a read times out or spans ledgers, liquidity is `unknown` with its error in `liquidity.code`, never `empty`. It returns 200 even with blockers, so check the fields rather than the status. It can be slower than other endpoints, since it runs full deployment verification and a snapshot.
+
+When the Testnet deployment verifies, readiness adds `verifiedContracts` with
+`factory` and `router` entries, and an `aggregator` entry when its status is
+`verified`. Each entry has a checksummed `id` and a lowercase `wasmSha256`
+matched against on-chain WASM. A single contract can serve both AMM roles. The
+field is omitted if deployment verification fails or the AMM is unconfigured.
+Compare these hashes with the raw WASM manifest from the corresponding Contract CI build.

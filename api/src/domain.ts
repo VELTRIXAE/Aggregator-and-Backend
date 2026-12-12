@@ -31,11 +31,14 @@ export interface Route { path: string[]; pools: string[]; protocol: 'constant-pr
 export interface Quote { network: 'testnet'; kind: QuoteRequest['kind']; tokenIn: string; tokenOut: string; amountIn: string; amountOut: string; minimumReceived: string; maximumInput: string; slippageBps: number; routes: Route[]; selectedRoute: Route; ledger: number; observedAt: number; expiresAt: number; executable: false; networkFee: null; }
 export type ReadinessBlocker = 'NETWORK_UNVERIFIED' | 'AMM_NOT_CONFIGURED' | 'AMM_UNVERIFIED' | 'NO_POOLS' | 'NO_FUNDED_POOLS' | 'AGGREGATOR_NOT_DEPLOYED';
 /** Observed gates only. The API never signs or submits; swap preparation returns unsigned XDR for a wallet to approve. */
+export interface VerifiedContract { id: string; wasmSha256: string; }
+export interface VerifiedContracts { factory: VerifiedContract; router: VerifiedContract; aggregator?: VerifiedContract; }
 export interface Readiness {
   network: 'testnet'; mainnetEnabled: false; custody: 'none'; submitsTransactions: false; checkedAt: number; ledger: number | null;
   networkVerified: boolean; deployment: {status: 'verified' | 'not-configured' | 'failed'; code: string | null};
   liquidity: {status: 'funded' | 'unfunded' | 'empty' | 'unknown'; pools: number | null; fundedPools: number | null; code: string | null};
   aggregator: {status: 'not-deployed' | 'verified' | 'unknown'};
+  verifiedContracts?: VerifiedContracts;
   quotesAvailable: boolean; swapPreparationAvailable: boolean; blockers: ReadinessBlocker[];
 }
 export interface Chain {

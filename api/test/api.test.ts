@@ -81,6 +81,18 @@ test('readiness exposes disabled mainnet and blockers, and swap preparation carr
   assert.equal(body.requiresWalletSignature,true);assert.equal(body.submitted,false);
  }finally{await app.close();}
 });
+test('readiness serializes verified artifacts with existing gate fields',async()=>{
+ const chain=fakeChain();
+ const verifiedContracts={factory:{id:A,wasmSha256:'a'.repeat(64)},router:{id:B,wasmSha256:'b'.repeat(64)}};
+ const app=await buildApp(fakeChain({readiness:async()=>({...await chain.readiness(),verifiedContracts})}));
+ try{
+  const response=await app.inject('/api/v1/readiness');
+  assert.equal(response.statusCode,200);
+  assert.deepEqual(response.json().verifiedContracts,verifiedContracts);
+  assert.equal(response.json().network,'testnet');
+  assert.equal(response.json().mainnetEnabled,false);
+ }finally{await app.close();}
+});
 test('no route accepts signed transactions for submission',async()=>{
  const app=await buildApp(fakeChain());
  try{
