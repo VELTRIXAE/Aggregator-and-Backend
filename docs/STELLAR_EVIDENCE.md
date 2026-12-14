@@ -21,6 +21,10 @@ The checker confirms the RPC network passphrase and hashes the two deployed WASM
 
 The six-case benchmark additionally measured AMM share minting and burning and verified a zero ending share balance during execution. The wallet-free checker rechecks public asset movements and fees. The benchmark's local timing and intermediate share balances are observations from that run. Historical receipts depend on Horizon retention and contract code depends on the current Testnet ledger. The recorded deployment source revision refers to the deployed build. Current CI builds produce their own source and artifact manifests.
 
+## Reproduce quote and contract parity offline
+
+The [Soroban contract regression](https://github.com/VELTRIXAE/Contract/pull/37) and [backend routing test](../api/test/routing.test.ts) use the same reverse-swap test vector. With reserves of 10,000 A and 20,000 B, exactly 1,000 A requires 2,230 B. An input of 2,229 B produces 999 A. The backend verifies the quote and the contract test verifies settlement and rejection at the input boundary.
+
 ## Reproduce the routing measurement offline
 
 Run `npm run benchmark:routing`. In the included synthetic 1,000-pool graph, route search visits **4** candidate pools after a **1,000-pool** adjacency-index build. The equivalent flat traversal visits **2,000** pool entries for that workload. This is a count of work over a fixture, with no live latency or price comparison. The hosted deployment has one funded XLM/VTXTEST pool.

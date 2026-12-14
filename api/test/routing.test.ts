@@ -14,6 +14,11 @@ test('exact-output uses the smallest input that funds the output',()=>{
   assert.ok(output(required,rin,rout)>=out);
   assert.ok(output(required-1n,rin,rout)<out);
 });
+test('matches the Soroban AMM reverse exact-output regression vector', () => {
+  const pools = [pool(address(4), A, B, '10000', '20000')];
+  assert.deepEqual(routeAmounts('exactOut', 1000n, [B, A], pools), [2230n, 1000n]);
+  assert.deepEqual(routeAmounts('exactIn', 2229n, [B, A], pools), [2229n, 999n]);
+});
 test('slippage floors minimum and ceils maximum in base units',()=>{
   const q=quote(req(),snapshot());
   assert.equal(q.minimumReceived,(BigInt(q.amountOut)*9950n/10000n).toString());
