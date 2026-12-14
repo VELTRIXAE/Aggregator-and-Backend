@@ -15,3 +15,17 @@ test('trusted proxies default to none and reject anything but exact addresses an
  assert.deepEqual(parseEnvironment({TRUSTED_PROXIES:'10.0.0.1, 10.1.0.0/16,2001:db8::/32'}).trustedProxies,['10.0.0.1','10.1.0.0/16','2001:db8::/32']);
  for(const value of ['*','true','proxy.example','10.0.0.1/33','10.0.0.1/0','2001:db8::/129','10.0.0.1/8/8','10.0.0.1/x','0.0.0.0/0'])assert.throws(()=>parseEnvironment({TRUSTED_PROXIES:value}),/TRUSTED_PROXIES/,value);
 });
+
+test('explicit network profiles reject mixed endpoints and Testnet deployment settings',()=>{
+ const mainnet = parseEnvironment({STELLAR_NETWORK:'mainnet',MAINNET_RPC_URL:'https://mainnet.sorobanrpc.com'});
+ assert.equal(mainnet.env.RPC_URL,'https://mainnet.sorobanrpc.com');
+ assert.equal(mainnet.env.DEPLOYMENTS_FILE,undefined);
+ assert.equal(parseEnvironment({}).env.STELLAR_NETWORK,'testnet');
+ assert.throws(()=>parseEnvironment({STELLAR_NETWORK:'mainnet'}),/MAINNET_RPC_URL/);
+ assert.throws(()=>parseEnvironment({STELLAR_NETWORK:'futurenet'}));
+ assert.throws(()=>parseEnvironment({MAINNET_RPC_URL:'https://rpc.example'}),/only valid/);
+ assert.throws(()=>parseEnvironment({RPC_URL:'https://mainnet.sorobanrpc.com'}),/different Stellar network/);
+ assert.throws(()=>parseEnvironment({RPC_URL:'https://horizon.stellar.org.'}),/different Stellar network/);
+ assert.throws(()=>parseEnvironment({STELLAR_NETWORK:'mainnet',MAINNET_RPC_URL:'https://soroban-testnet.stellar.org'}),/different Stellar network/);
+ assert.throws(()=>parseEnvironment({STELLAR_NETWORK:'mainnet',MAINNET_RPC_URL:'https://rpc.example',DEPLOYMENTS_FILE:'config/testnet-live.json'}),/separate profile/);
+});

@@ -11,12 +11,17 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
 const read=(file:string)=>readFileSync(root+file,'utf8');
 const runtime=tracked.filter(f=>/^(api|packages\/frontend-client)\/src\/.*\.ts$/.test(f));
-test('runtime source cannot sign, submit or reach mainnet',()=>{
+test('runtime source cannot sign or submit and Mainnet access is isolated to diagnostics',()=>{
  assert.ok(runtime.length>5);
  for(const file of runtime){
   const source=read(file);
-  for(const [name,pattern] of [['sendTransaction',/\bsendTransaction\b/],['Keypair',/\bKeypair\b/],['signing',/\.sign\(|signTransaction|signAuthEntry|authorizeEntry/],['mainnet passphrase',/Networks\.PUBLIC|Public Global Stellar Network/],['secret input',/\b(SECRET_KEY|PRIVATE_KEY|SIGNING_KEY|MNEMONIC)\b/]] as const)
+  for(const [name,pattern] of [['sendTransaction',/\bsendTransaction\b/],['Keypair',/\bKeypair\b/],['signing',/\.sign\(|signTransaction|signAuthEntry|authorizeEntry/],['secret input',/\b(SECRET_KEY|PRIVATE_KEY|SIGNING_KEY|MNEMONIC)\b/]] as const)
    assert.equal(pattern.test(source),false,`${file} must not contain ${name}`);
+  if (file === 'api/src/mainnet-profile.ts') {
+   assert.doesNotMatch(source,/\b(TransactionBuilder|simulateTransaction|StellarChain)\b/);
+  } else {
+   assert.doesNotMatch(source,/Networks\.PUBLIC|Public Global Stellar Network/,`${file} must not contain a Mainnet passphrase`);
+  }
  }
 });
 test('no valid Stellar secret seed is tracked',()=>{
@@ -37,7 +42,7 @@ test('the active manifest and schema accept only Testnet',()=>{
  assert.equal(manifest.network,'testnet');
  for(const network of ['mainnet','public','futurenet'])assert.equal(manifestSchema.safeParse({...manifest,network}).success,false,network);
 });
-test('configuration exposes no key material or network switch',()=>{
+test('configuration ignores secret inputs and legacy network values',()=>{
  const {env}=parseEnvironment({SECRET_KEY:'ignored',NETWORK:'mainnet'});
  assert.equal('SECRET_KEY' in env,false);assert.equal('NETWORK' in env,false);
  for(const url of ['http://soroban-testnet.stellar.org','https://user:pw@rpc.example','https://rpc.example/?apikey=x'])assert.throws(()=>parseEnvironment({RPC_URL:url}));
