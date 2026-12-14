@@ -1,0 +1,99 @@
+{
+  "network": "testnet",
+  "contracts": {
+    "pool": {
+      "id": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+      "wasmSha256": "d742c60301948f374938e50376c5ade7727b3c82b09a19b0fa38c4f98a98d0b4"
+    },
+    "forwarder": {
+      "id": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "wasmSha256": "a78abdf07ae12a9a91c7bbd23fd62eef6d5db8061bcb99669bcf965d26f3f1df"
+    }
+  },
+  "receipts": [
+    {
+      "scenario": "XLM → VTXTEST exact input",
+      "hash": "e09930f62057616d4d419932b1bbfffa2d2e29c14a73a5e1c323cf5a5760dd25",
+      "ledger": 6207581,
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "method": "swap_exact_tokens_for_tokens",
+      "feeStroops": "15542",
+      "transfers": {
+        "xlmIn": "500000",
+        "vtxtestOut": "46317206"
+      }
+    },
+    {
+      "scenario": "VTXTEST → XLM exact output",
+      "hash": "13d5624facdd31ac53225491589e3f5615a11c5a3bfe491d056fc80f6199a05b",
+      "ledger": 6207582,
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "method": "swap_tokens_for_exact_tokens",
+      "feeStroops": "15545",
+      "transfers": {
+        "vtxtestIn": "9283396",
+        "xlmOut": "100000"
+      }
+    },
+    {
+      "scenario": "XLM → VTXTEST exact output",
+      "hash": "19acb3b8bb7956aa35d58eb9940e26e43d2f191abb57b8212e630473c84e20bf",
+      "ledger": 6207583,
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "method": "swap_tokens_for_exact_tokens",
+      "feeStroops": "15543",
+      "transfers": {
+        "xlmIn": "108378",
+        "vtxtestOut": "10000000"
+      }
+    },
+    {
+      "scenario": "VTXTEST → XLM exact input",
+      "hash": "7030259cdc0461aceb707a6ba349d8ef9d7f2eb85d18ee91bee3cad899d22071",
+      "ledger": 6207584,
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "method": "swap_exact_tokens_for_tokens",
+      "feeStroops": "15544",
+      "transfers": {
+        "vtxtestIn": "5000000",
+        "xlmOut": "53891"
+      }
+    },
+    {
+      "scenario": "Deposit liquidity",
+      "hash": "2dffa9a11dce99f2b20d52b60b7edf0128160aa52ad4e2132729071afdeb87fe",
+      "ledger": 6207585,
+      "contract": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+      "method": "deposit",
+      "feeStroops": "53981",
+      "transfers": {
+        "xlmIn": "100000",
+        "vtxtestIn": "9254724"
+      }
+    },
+    {
+      "scenario": "Withdraw liquidity",
+      "hash": "ee9a50f0f95f98af73a87f950ee4dbf8b4e546c476390219df3e7e2db602a473",
+      "ledger": 6207586,
+      "contract": "CBAKANSOPQHCL6DGRM2CAFK4GCHXZOSHQGHKRWR3KWBQTNGGGCXR3HQ7",
+      "method": "withdraw",
+      "feeStroops": "14568",
+      "transfers": {
+        "xlmOut": "99999",
+        "vtxtestOut": "9254723"
+      }
+    },
+    {
+      "scenario": "Hosted Freighter swap",
+      "hash": "58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03",
+      "ledger": 6247897,
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "method": "swap_exact_tokens_for_tokens",
+      "feeStroops": "108150",
+      "transfers": {
+        "xlmIn": "100000",
+        "vtxtestOut": "9179391"
+      }
+    }
+  ]
+}

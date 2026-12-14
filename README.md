@@ -4,7 +4,9 @@
 
 [VELTRIXAE](https://veltrixae.com) provides a Testnet trading API for Stellar. The service verifies network identity, reads token and transaction data, and reports trading readiness. It contains bounded constant-product route search and an unsigned swap preparation flow for a compatible, verified deployment.
 
-The checked-in manifest has no AMM or route forwarder configured. Quotes, pools, markets and swap preparation report that deployment is unavailable. The API never holds keys, signs transactions or submits transactions.
+The default local manifest starts without an AMM or forwarder. The hosted Testnet instance uses the [verified deployment manifest](config/testnet-live.json). The API prepares unsigned envelopes for wallet signing.
+
+[What VELTRIXAE adds to Stellar](docs/STELLAR_EVIDENCE.md) links the contract, backend, and frontend contributions and shows how to verify seven real Testnet receipts and both deployed WASM hashes.
 
 ## Development
 

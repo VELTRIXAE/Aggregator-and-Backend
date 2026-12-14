@@ -12,6 +12,8 @@ npm run --silent benchmark:testnet -- --execute-testnet > benchmark-result.json
 
 The first benchmark command prints the test plan without network calls. The explicit execution flag creates one disposable wallet, funds it through Stellar Friendbot, and establishes a VTXTEST trustline before the measured transactions. The signing key exists only in memory. Each transaction is signed for Stellar Testnet, and the script checks that Soroban RPC returns the same signed envelope at finality. Run it against the funded Testnet pool only.
 
+To recheck these historical receipts against Horizon without signing or submitting transactions, run the [read-only evidence checker](STELLAR_EVIDENCE.md#reproduce-the-seven-ledger-checks).
+
 ## Scenarios and measurements
 
 - Swap XLM for VTXTEST and VTXTEST for XLM using both exact input and exact output. Verify the requested amount and quoted slippage bound for each swap.
