@@ -6,7 +6,7 @@
 
 **Quote, prepare, and verify Soroban swaps on Stellar Testnet.** VELTRIXAE is an open-source, non-custodial trading API. The backend verifies the deployed contracts, quotes against their pool reserves, and prepares unsigned transactions for a Stellar wallet to review, sign, and submit.
 
-[Open the Testnet app](https://veltrixae.com/app/swap) · [Live API readiness](https://veltrixae.com/api/aggregator/readiness) · [API reference](docs/API.md) · [Verify the evidence](docs/STELLAR_EVIDENCE.md)
+[Open the Testnet app](https://veltrixae.com/app/swap) · [Live API readiness](https://veltrixae.com/api/aggregator/readiness) · [View the wallet-free swap receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [API reference](docs/API.md) · [Verify the evidence](docs/STELLAR_EVIDENCE.md)
 
 ## What VELTRIXAE adds to Stellar
 
@@ -18,7 +18,7 @@
 
 The hosted app trades on one funded **XLM/VTXTEST** pool. The documented Freighter swap settled **0.9179391 VTXTEST** for **0.01 XLM** and charged **0.010815 XLM** in network fees at ledger **6,247,897**. Mainnet support is limited to a separate read-only diagnostics profile.
 
-[Open the wallet-free receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [Deployment manifest](config/testnet-live.json) · [Transaction evidence JSON](docs/evidence/verified-testnet-receipts-2026-12-14.json)
+[Open the wallet-free receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [Deployment manifest](config/testnet-live.json) · [Transaction evidence JSON](docs/evidence/verified-testnet-receipts-2026-12-14.json) · [Contract evidence](https://github.com/VELTRIXAE/Contract/blob/main/docs/TESTNET_EVIDENCE.md) · [Portable receipt guide](https://github.com/VELTRIXAE/frontend/blob/main/docs/RECEIPT_INTEGRATION.md)
 
 Run the verifier from the repository root after installing dependencies. It uses public Testnet endpoints and needs no wallet or funded account.
 
