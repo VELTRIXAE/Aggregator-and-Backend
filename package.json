@@ -17,7 +17,8 @@
     "docs:api": "node --import tsx api/src/export-openapi.ts",
     "lint": "npm run lint --workspaces",
     "benchmark:routing": "node --import tsx api/bench/routing.ts",
-    "benchmark:testnet": "node --import tsx api/bench/testnet.ts"
+    "benchmark:testnet": "node --import tsx api/bench/testnet.ts",
+    "verify:testnet-evidence": "node --import tsx api/bench/verify-testnet-evidence.ts"
   },
   "engines": {
     "node": ">=24"
