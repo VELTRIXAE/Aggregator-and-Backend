@@ -26,7 +26,7 @@ Run the verifier from the repository root after installing dependencies. It uses
 npm run --silent verify:testnet-evidence
 ```
 
-To repeat both swap directions, both swap modes, and liquidity deposit and withdrawal with a disposable Testnet wallet, see the [regression and fee benchmark](docs/TESTNET_BENCHMARK.md).
+To repeat both swap directions, both swap modes, and liquidity deposit and withdrawal with a disposable Testnet wallet, see the [regression and fee benchmark](docs/TESTNET_BENCHMARK.md). The [cross-venue regression](docs/TESTNET_SWAP_REGRESSION.md) publishes Testnet receipts and expired-quote results for VELTRIXAE, the Stellar DEX and Aquarius.
 
 ## Run the API locally
 
