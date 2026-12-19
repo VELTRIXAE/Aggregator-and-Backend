@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: veltrixae-testnet-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: STELLAR_NETWORK
+        value: testnet
+      - key: DEPLOYMENTS_FILE
+        value: config/testnet-live.json
+      - key: RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "3000"
