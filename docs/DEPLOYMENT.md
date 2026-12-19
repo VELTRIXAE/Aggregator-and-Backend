@@ -4,6 +4,12 @@ Build from the repository root using `api/Dockerfile` or run `npm ci --ignore-sc
 
 Set the exact frontend origin in `CORS_ORIGINS` if direct cross-origin API requests are needed. Keep `TRUSTED_PROXIES` empty unless there is a known proxy to trust. Use `GET /api/v1/health` for process liveness and `GET /api/v1/readiness` for deployment status. [Testnet setup](TESTNET_SETUP.md) covers the manifest and network checks.
 
+## Render Testnet service
+
+[Deploy the Testnet API on Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FVELTRIXAE%2FAggregator-and-Backend) using the repository's [Blueprint](../render.yaml). It builds the existing Docker image from the repository root, loads the pinned Testnet deployment, and uses the health endpoint on port 3000. Review the instance plan before creating the service. Free instances can take about a minute to start after idling.
+
+When Render shows the service as live, check `/api/v1/readiness` on its HTTPS origin for `network: "testnet"`, verified contract hashes, and `swapPreparationAvailable: true`. Set `VELTRIXAE_HOSTED_TESTNET_API_URL` in the Vercel frontend project to that verified origin and redeploy the frontend. Check `https://veltrixae.com/api/aggregator/readiness` and request a Testnet quote through the frontend.
+
 ## Separate read-only Mainnet profile
 
 The default `STELLAR_NETWORK=testnet` runs the current discovery, quote, and unsigned swap preparation service. It uses `RPC_URL` and a Testnet `DEPLOYMENTS_FILE`. Keep that profile for the hosted Testnet deployment.
