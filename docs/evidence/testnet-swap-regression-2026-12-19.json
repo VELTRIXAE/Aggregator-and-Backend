@@ -1,0 +1,153 @@
+{
+  "network": "testnet",
+  "startedAt": "2026-12-19T07:49:44.868Z",
+  "maxFeeStroops": "10000000",
+  "venues": [
+    {
+      "venue": "VELTRIXAE",
+      "account": "GBR2NGA67GXLN7M7BINCYW2HSPNP77FTI7QA3YPSGZTFFX6AAOM6J6AI",
+      "trustline": "af16b197ba370229e401e36817edda650462ec310e3313d7138440e3184ee346",
+      "outputAsset": "VTXTEST:GCAJANNSDG6ZRFZFPGGMZYWXZBA4YL2GW2SJMGL77S5XRU7EQFEX3LK6",
+      "contract": "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW",
+      "cases": [
+        {
+          "scenario": "expired-quote",
+          "status": "blocked",
+          "quoteExpiresAt": "2026-12-19T07:50:13.927Z",
+          "check": "clock at exact expiry boundary",
+          "prepareCalls": 0,
+          "signAndSubmitCalls": 0
+        },
+        {
+          "scenario": "exact-input",
+          "status": "confirmed",
+          "method": "swap_exact_tokens_for_tokens",
+          "hash": "06fee8cd0a9fdc7632bdc6a590d63d74c55eef97ca4f7ea360f1ba8296c6caac",
+          "ledger": 6328590,
+          "confirmedAt": "2026-12-19T07:50:05Z",
+          "confirmationMs": 7222,
+          "chargedFeeStroops": "423055",
+          "envelopeFeeStroops": "489152",
+          "inputBaseUnits": "500000",
+          "outputBaseUnits": "45634779",
+          "requestedBaseUnits": "500000",
+          "minimumOutBaseUnits": "45406605",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/06fee8cd0a9fdc7632bdc6a590d63d74c55eef97ca4f7ea360f1ba8296c6caac"
+        },
+        {
+          "scenario": "exact-output",
+          "status": "confirmed",
+          "method": "swap_tokens_for_exact_tokens",
+          "hash": "c7afa62d99d373fbbee1b2885041ed2ac13dfa1339bcc808766a5764fe484317",
+          "ledger": 6328592,
+          "confirmedAt": "2026-12-19T07:50:15Z",
+          "confirmationMs": 7139,
+          "chargedFeeStroops": "15543",
+          "envelopeFeeStroops": "20524",
+          "inputBaseUnits": "110207",
+          "outputBaseUnits": "10000000",
+          "requestedBaseUnits": "10000000",
+          "maximumInBaseUnits": "110759",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c7afa62d99d373fbbee1b2885041ed2ac13dfa1339bcc808766a5764fe484317"
+        }
+      ]
+    },
+    {
+      "venue": "Stellar DEX",
+      "account": "GD3VKEIBAYAJ3XRT5RM3RPMKZGTBPX5MHSCOUQYGCUQ5JXVNPK6WRELW",
+      "trustline": "d9b42f09cf330b260ad1b28616ec3e73086b33adf595db7ae2341750a9aa82a0",
+      "outputAsset": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+      "cases": [
+        {
+          "scenario": "expired-quote",
+          "status": "blocked",
+          "quoteExpiresAt": "2026-12-19T07:50:42.000Z",
+          "check": "clock at exact expiry boundary",
+          "prepareCalls": 0,
+          "signAndSubmitCalls": 0
+        },
+        {
+          "scenario": "exact-input",
+          "status": "confirmed",
+          "method": "pathPaymentStrictSend",
+          "hash": "5b8080c101ac007ba8a1d1976a7096c326caddee969ff32543d14064fb30c1cb",
+          "ledger": 6328589,
+          "confirmedAt": "2026-12-19T07:50:00Z",
+          "confirmationMs": 4915,
+          "chargedFeeStroops": "100",
+          "envelopeFeeStroops": "100",
+          "inputBaseUnits": "1000000",
+          "outputBaseUnits": "2220805",
+          "requestedBaseUnits": "1000000",
+          "minimumOutBaseUnits": "2198596",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/5b8080c101ac007ba8a1d1976a7096c326caddee969ff32543d14064fb30c1cb"
+        },
+        {
+          "scenario": "exact-output",
+          "status": "confirmed",
+          "method": "pathPaymentStrictReceive",
+          "hash": "1272d9ccad11441bf575a30c508518fb7f4bf9c158ea6ef2e6f604e2dd4dcf01",
+          "ledger": 6328590,
+          "confirmedAt": "2026-12-19T07:50:05Z",
+          "confirmationMs": 2712,
+          "chargedFeeStroops": "100",
+          "envelopeFeeStroops": "100",
+          "inputBaseUnits": "45029",
+          "outputBaseUnits": "100000",
+          "requestedBaseUnits": "100000",
+          "maximumInBaseUnits": "45480",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/1272d9ccad11441bf575a30c508518fb7f4bf9c158ea6ef2e6f604e2dd4dcf01"
+        }
+      ]
+    },
+    {
+      "venue": "Aquarius",
+      "account": "GDT6DIHAUUSIH66CXJTGGYUKNCP5KCHZSNMGATNACP3KF52PU5IMVM6W",
+      "trustline": "79b96c0235a795a27312f4df6770f1e6c903a5caaff14f5d0707205ccc056532",
+      "outputAsset": "AQUA:GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER",
+      "contract": "CBCFTQSPDBAIZ6R6PJQKSQWKNKWH2QIV3I4J72SHWBIK3ADRRAM5A6GD",
+      "cases": [
+        {
+          "scenario": "expired-quote",
+          "status": "blocked",
+          "quoteExpiresAt": "2026-12-19T07:50:42.477Z",
+          "check": "clock at exact expiry boundary",
+          "prepareCalls": 0,
+          "signAndSubmitCalls": 0
+        },
+        {
+          "scenario": "exact-input",
+          "status": "confirmed",
+          "method": "swap_chained",
+          "hash": "b2a96d1f7fb17962eb9dcfdd430cfca9d81ede83b9c143bd5260482965413197",
+          "ledger": 6328589,
+          "confirmedAt": "2026-12-19T07:50:00Z",
+          "confirmationMs": 2680,
+          "chargedFeeStroops": "84115",
+          "envelopeFeeStroops": "245473",
+          "inputBaseUnits": "1000000",
+          "outputBaseUnits": "2896147822",
+          "requestedBaseUnits": "1000000",
+          "minimumOutBaseUnits": "2867186343",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b2a96d1f7fb17962eb9dcfdd430cfca9d81ede83b9c143bd5260482965413197"
+        },
+        {
+          "scenario": "exact-output",
+          "status": "confirmed",
+          "method": "swap_chained_strict_receive",
+          "hash": "61d0a129f72133a5b30a52d79dbb068aba58fb4743b009a0d293d1f149cb5a65",
+          "ledger": 6328590,
+          "confirmedAt": "2026-12-19T07:50:05Z",
+          "confirmationMs": 2880,
+          "chargedFeeStroops": "883155",
+          "envelopeFeeStroops": "1612863",
+          "inputBaseUnits": "333",
+          "outputBaseUnits": "1000000",
+          "requestedBaseUnits": "1000000",
+          "maximumInBaseUnits": "337",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/61d0a129f72133a5b30a52d79dbb068aba58fb4743b009a0d293d1f149cb5a65"
+        }
+      ]
+    }
+  ]
+}

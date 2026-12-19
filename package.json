@@ -18,10 +18,14 @@
     "lint": "npm run lint --workspaces",
     "benchmark:routing": "node --import tsx api/bench/routing.ts",
     "benchmark:testnet": "node --import tsx api/bench/testnet.ts",
-    "verify:testnet-evidence": "node --import tsx api/bench/verify-testnet-evidence.ts"
+    "verify:testnet-evidence": "node --import tsx api/bench/verify-testnet-evidence.ts",
+    "regression:swaps": "node --import tsx api/bench/swap-regression.ts"
   },
   "engines": {
     "node": ">=24"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@aquariusdefi/sdk": "0.8.3"
+  }
 }
