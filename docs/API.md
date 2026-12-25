@@ -15,6 +15,8 @@ Base path `/api/v1`. OpenAPI JSON is served at `/api/v1/openapi.json` and export
 | GET /routes | Same Quote; request fields are query parameters |
 | GET /transactions/:hash | TransactionStatus with finalized, ledger, XDR metadata and explorer URL |
 | GET /network/status | NetworkStatus with latest sequence/closeTime and configuration flags |
+| GET /analytics?window=24h\|7d\|30d | AnalyticsReport with one entry per market and its volume, trades, price and liquidity series |
+| GET /positions/:publicKey | {positions: Position[]} with pool shares and the amounts they redeem for |
 | GET /analytics/overview | Overview with current counts and null historicalVolume/tvlUsd |
 
 Quote body: `{tokenIn, tokenOut, amount, kind?, slippageBps?, maxHops?}`. kind is exactIn (default) or exactOut. maxHops defaults to 3, slippageBps to 50. Unknown fields, identical tokens, invalid checksums, decimal/negative/scientific amounts and invalid ranges return 400. No endpoint accepts a wallet secret.
@@ -37,3 +39,16 @@ When the Testnet deployment verifies, readiness adds `verifiedContracts` with
 matched against on-chain WASM. A single contract can serve both AMM roles. The
 field is omitted if deployment verification fails or the AMM is unconfigured.
 Compare these hashes with the raw WASM manifest from the corresponding Contract CI build.
+
+## Market history
+
+`GET /analytics` needs no indexer or database. It combines two public sources:
+
+- **Classic Stellar DEX markets** listed in `dexMarkets` of the deployment manifest come from Horizon trade aggregations and cover the whole window.
+- **VELTRIXAE pools** are rebuilt from token transfer events in Stellar RPC and the current verified reserves. A swap moves the two tokens in opposite directions; deposits and withdrawals are not counted as trades. RPC keeps about seven days of events, so older intervals are `null`, `partial` is true and `gaps` gives the missing range.
+
+An interval with no trades has a volume of zero and a `null` DEX price. A market that cannot be read is listed in `unavailable` with its error code. Reports are cached for 60 seconds per window. `HORIZON_URL` selects the Horizon server, which must report the Testnet passphrase.
+
+## Archived contracts
+
+Soroban archives contract entries whose time to live runs out. Archived code and instances are still hashed against the manifest and can be read, so tokens, pools, markets and quotes keep working. Readiness and pool snapshots list them in `archivedContracts`, `swapPreparationAvailable` is false, and `POST /swaps/prepare` returns 422 `RESTORATION_REQUIRED` until someone restores them. The network could restore them inside the swap itself, but at a much larger fee than the swap the user reviewed.

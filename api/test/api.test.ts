@@ -7,9 +7,9 @@ import {A,B,fakeChain} from './fixtures.js';
 test('all proposed read endpoints and OpenAPI are available',async()=>{
  const app=await buildApp(fakeChain());
  try {
-  for(const path of ['health','readiness','tokens','pools','markets','network/status','analytics/overview','transactions/'+ 'a'.repeat(64)]) assert.equal((await app.inject('/api/v1/'+path)).statusCode,200,path);
+  for(const path of ['health','readiness','tokens','pools','markets','network/status','analytics/overview','analytics','analytics?window=30d','positions/'+StrKey.encodeEd25519PublicKey(Buffer.alloc(32,9)),'transactions/'+ 'a'.repeat(64)]) assert.equal((await app.inject('/api/v1/'+path)).statusCode,200,path);
   const doc=(await app.inject('/api/v1/openapi.json')).json();
-  assert.equal(Object.keys(doc.paths).length,12);
+  assert.equal(Object.keys(doc.paths).length,14);
   assert.ok(doc.paths['/api/v1/quotes'].post.requestBody);
  }finally{await app.close();}
 });
@@ -184,5 +184,17 @@ test('a listed proxy gives each client its own rate limit, and an unlisted one d
   assert.equal((await app.inject({url:'/api/v1/health',remoteAddress:'10.0.0.1',headers:{'x-forwarded-for':'198.51.100.2'}})).statusCode,200);
   assert.equal(await limitedAfter(app,'198.51.100.3','203.0.113.5'),429);
   assert.equal((await app.inject({url:'/api/v1/health',remoteAddress:'203.0.113.5',headers:{'x-forwarded-for':'198.51.100.4'}})).statusCode,429);
+ }finally{await app.close();}
+});
+
+test('analytics and positions validate their inputs and pass the default window on',async()=>{
+ const windows:string[]=[];
+ const base=fakeChain();
+ const app=await buildApp(fakeChain({analytics:async window=>{windows.push(window);return base.analytics(window);}}));
+ try{
+  assert.equal((await app.inject('/api/v1/analytics')).json().window,'7d');
+  assert.equal((await app.inject('/api/v1/analytics?window=24h')).json().window,'24h');
+  assert.deepEqual(windows,['7d','24h']);
+  for(const path of ['analytics?window=1y','analytics?pool=x','positions/bad','positions/'+A]) assert.equal((await app.inject('/api/v1/'+path)).statusCode,400,path);
  }finally{await app.close();}
 });

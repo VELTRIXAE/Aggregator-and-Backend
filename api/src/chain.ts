@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { Account, Address, Asset, Contract, Networks, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { quote, routeAmounts } from './routing.js';
 import { RpcLimiter } from './limits.js';
-import { contractId, ServiceError, MAX_I128, type Chain, type Manifest, type Pool, type Readiness, type ReadinessBlocker, type Snapshot, type Token, type SimulatedSwap, type PreparedSwap, type QuoteRequest } from './domain.js';
+import { contractId, ServiceError, MAX_I128, type Chain, type Manifest, type Pool, type Readiness, type ReadinessBlocker, type Snapshot, type Token, type SimulatedSwap, type PreparedSwap, type QuoteRequest, type Position } from './domain.js';
+import { buildAnalytics, type AnalyticsReport, type AnalyticsWindow, type EventSource, type PoolTransfer, type Retention, type TradeSource } from './analytics.js';
 export interface ReadResult { value: unknown; ledger: number; }
 export interface Transport {
   network(): Promise<{passphrase: string}>;
@@ -11,13 +12,17 @@ export interface Transport {
   read(id: string, method: string, args?: xdr.ScVal[]): Promise<ReadResult>;
   transaction(hash: string): Promise<rpc.Api.GetTransactionResponse>;
   /** Optional single-call equivalent of hashing wasm(id) for many contracts: contract ID to the SHA-256 of its live code. */
-  codeHashes?(ids: string[], expected: string[]): Promise<Map<string, string>>;
+  codeHashes?(ids: string[], expected: string[], archived?: Set<string>): Promise<Map<string, string>>;
+  retention?(): Promise<Retention>;
+  transfers?(token: string, pool: string, startLedger: number, endLedger: number): Promise<PoolTransfer[]>;
   simulateSwap?(publicKey: string, operation: xdr.Operation, expiresAt: number): Promise<SimulatedSwap>;
 }
 // The SDK types these XDR unions loosely, so only the fields below are trusted and anything else fails closed.
 interface InstanceData { contract: xdr.ScAddress; val: {instance?: {executable?: {type?: string; wasmHash?: {value?: Uint8Array}}}} }
 interface CodeData { hash: {value?: Uint8Array}; code: Uint8Array }
 const LEDGER_ENTRIES_PER_CALL = 200;
+const EVENTS_PER_PAGE = 200;
+const MAX_EVENT_PAGES = 10;
 export class StellarTransport implements Transport {
   private server: rpc.Server;
   private limiter: RpcLimiter;
@@ -31,24 +36,32 @@ export class StellarTransport implements Transport {
       throw error;
     }
   }
-  async codeHashes(ids: string[], expected: string[]): Promise<Map<string, string>> {
+  /**
+   * Archived entries keep their bytes, so they are still verified against the reviewed hashes.
+   * Since protocol 23 the network also restores them inside the next invocation; they are
+   * reported through `archived` so that callers can ask for a restoration first.
+   */
+  async codeHashes(ids: string[], expected: string[], archived: Set<string> = new Set()): Promise<Map<string, string>> {
     // Instances and code come from one call at one ledger, so this costs one RPC call rather than two per contract.
     const codeKeys = expected.map(hash => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash: Buffer.from(hash, 'hex') as never})));
     const instanceKeys = [...new Set(ids)].map(contract => new Contract(contract).getFootprint());
-    const keys = [...codeKeys, ...instanceKeys], declared = new Map<string, string>(), verifiedCode = new Set<string>();
+    const keys = [...codeKeys, ...instanceKeys], declared = new Map<string, string>(), verifiedCode = new Set<string>(), archivedCode = new Set<string>();
     for (let start = 0; start < keys.length; start += LEDGER_ENTRIES_PER_CALL) {
       const {entries, latestLedger} = await this.limiter.run(() => this.server.getLedgerEntries(...keys.slice(start, start + LEDGER_ENTRIES_PER_CALL)));
       for (const entry of entries) {
-        if (entry.liveUntilLedgerSeq !== undefined && entry.liveUntilLedgerSeq < latestLedger) throw new ServiceError('RESTORATION_REQUIRED', 'Contract state requires restoration before reading');
+        const asleep = entry.liveUntilLedgerSeq !== undefined && entry.liveUntilLedgerSeq < latestLedger;
         const val = entry.val as unknown as {type?: string; contractData?: InstanceData; contractCode?: CodeData};
         if (val.type === 'contractCode' && val.contractCode) {
           const digest = createHash('sha256').update(val.contractCode.code).digest('hex');
           if (Buffer.from(val.contractCode.hash.value ?? []).toString('hex') !== digest) throw new ServiceError('CONTRACT_MISMATCH', 'Contract code does not match its ledger hash');
           verifiedCode.add(digest);
+          if (asleep) archivedCode.add(digest);
         } else if (val.type === 'contractData' && val.contractData) {
           const executable = val.contractData.val.instance?.executable;
           if (executable?.type !== 'contractExecutableWasm' || !executable.wasmHash?.value) throw new ServiceError('CONTRACT_MISMATCH', 'Contract does not run reviewed WASM');
-          declared.set(Address.fromScAddress(val.contractData.contract).toString(), Buffer.from(executable.wasmHash.value).toString('hex'));
+          const contract = Address.fromScAddress(val.contractData.contract).toString();
+          declared.set(contract, Buffer.from(executable.wasmHash.value).toString('hex'));
+          if (asleep) archived.add(contract);
         } else throw new ServiceError('INVALID_CHAIN_DATA', 'Unexpected ledger entry');
       }
     }
@@ -58,11 +71,39 @@ export class StellarTransport implements Transport {
       if (!hash) throw new ServiceError('CONTRACT_NOT_FOUND', 'Contract or its WASM is missing or archived on Testnet');
       // A different hash is returned for the caller to reject. An expected hash has to be backed by real code bytes.
       if (expected.includes(hash) && !verifiedCode.has(hash)) throw new ServiceError('CONTRACT_NOT_FOUND', 'Contract or its WASM is missing or archived on Testnet');
+      if (archivedCode.has(hash)) archived.add(contract);
       observed.set(contract, hash);
     }
     return observed;
   }
   transaction(hash: string) { return this.limiter.run(() => this.server.getTransaction(hash)); }
+  async retention(): Promise<Retention> {
+    const health = await this.limiter.run(() => this.server.getHealth()) as {latestLedger: number; oldestLedger: number; latestLedgerCloseTime?: unknown; oldestLedgerCloseTime?: unknown};
+    const result = {latestLedger: health.latestLedger, oldestLedger: health.oldestLedger, latestClosedAt: Number(health.latestLedgerCloseTime) * 1000, oldestClosedAt: Number(health.oldestLedgerCloseTime) * 1000};
+    if (Object.values(result).some(value => !Number.isSafeInteger(value) || value <= 0)) throw new ServiceError('INVALID_CHAIN_DATA', 'Invalid RPC retention window');
+    return result;
+  }
+  async transfers(token: string, pool: string, startLedger: number, endLedger: number): Promise<PoolTransfer[]> {
+    const transfer = xdr.ScVal.scvSymbol('transfer').toXDR('base64'), party = new Address(pool).toScVal().toXDR('base64');
+    const filters: rpc.Api.EventFilter[] = [{type: 'contract', contractIds: [token], topics: [[transfer, party, '*', '**'], [transfer, '*', party, '**']]}];
+    const found: PoolTransfer[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < MAX_EVENT_PAGES; page++) {
+      const request = cursor ? {filters, cursor, limit: EVENTS_PER_PAGE} : {filters, startLedger, endLedger, limit: EVENTS_PER_PAGE};
+      const response = await this.limiter.run(() => this.server.getEvents(request));
+      for (const event of response.events) {
+        if (event.ledger >= endLedger) return found;
+        const raw: unknown = scValToNative(event.value), value = raw !== null && typeof raw === 'object' && 'amount' in raw ? raw.amount : raw;
+        const closedAt = Date.parse(event.ledgerClosedAt), sender: unknown = event.topic[1] && scValToNative(event.topic[1]), receiver: unknown = event.topic[2] && scValToNative(event.topic[2]);
+        if (!Number.isFinite(closedAt) || (sender === pool) === (receiver === pool)) throw new ServiceError('INVALID_CHAIN_DATA', 'Unexpected transfer event');
+        // A failed call can leave diagnostic events that moved nothing.
+        if (event.inSuccessfulContractCall !== false) found.push({ledger: event.ledger, closedAt, txHash: event.txHash, direction: receiver === pool ? 'in' : 'out', amount: integer(value)});
+      }
+      if (response.events.length < EVENTS_PER_PAGE) return found;
+      cursor = response.cursor;
+    }
+    throw new ServiceError('ANALYTICS_LIMIT', 'Pool activity exceeds what can be read without an indexer');
+  }
   async simulateSwap(publicKey: string, operation: xdr.Operation, expiresAt: number): Promise<SimulatedSwap> {
     const account = await this.limiter.run(() => this.server.getAccount(publicKey));
     const tx = new TransactionBuilder(account, {fee: '100', networkPassphrase: Networks.TESTNET})
@@ -129,8 +170,9 @@ export class StellarChain implements Chain {
   private discovery = new Cache<PoolIdentity[]>(60000);
   private metadata = new Cache<Token[]>(300000);
   private snapshots = new Cache<Snapshot>(0);
+  private history = new Map<AnalyticsWindow, Cache<AnalyticsReport>>();
   private options: DiscoveryOptions;
-  constructor(public manifest: Manifest, public transport: Transport, options: Partial<DiscoveryOptions> = {}) {
+  constructor(public manifest: Manifest, public transport: Transport, options: Partial<DiscoveryOptions> = {}, private trades?: TradeSource) {
     this.options = {maxPools: 1000, pageSize: 5, timeoutMs: 15000, ...options};
     for (const [key, min, max] of [['maxPools', 1, 1000], ['pageSize', 1, 20], ['timeoutMs', 100, 15000]] as const) {
       const n = this.options[key];
@@ -162,26 +204,29 @@ export class StellarChain implements Chain {
     if (Date.now() - closed > 30000) throw new ServiceError('STALE_STATE', 'RPC state is too old');
     return latest;
   }
-  private async verifyCode(contracts: {id: string; hash: string}[]) {
+  private async verifyCode(contracts: {id: string; hash: string}[]): Promise<string[]> {
+    const archived = new Set<string>();
     const observed = this.transport.codeHashes
-      ? await this.transport.codeHashes(contracts.map(c => c.id), [...new Set(contracts.map(c => c.hash))])
+      ? await this.transport.codeHashes(contracts.map(c => c.id), [...new Set(contracts.map(c => c.hash))], archived)
       : new Map(await mapLimited(contracts, async c => [c.id, createHash('sha256').update(await this.transport.wasm(c.id)).digest('hex')] as const, Infinity, this.options.pageSize));
     for (const contract of contracts) if (observed.get(contract.id) !== contract.hash) throw new ServiceError('CONTRACT_MISMATCH', 'Deployed WASM differs from the reviewed manifest');
+    return [...archived];
   }
-  private async checkDeployment(pools: PoolIdentity[] = []): Promise<Deployment> {
+  /** Resolves to the verified contracts that are archived. */
+  private async checkDeployment(pools: PoolIdentity[] = []): Promise<string[]> {
     const d = this.manifest.amm;
     if (!d) throw new ServiceError('NOT_CONFIGURED', 'A verified Testnet AMM deployment is required');
     const v = this.manifest.veltrixae;
     const contracts = [{id:d.factory,hash:d.factoryWasmHash},{id:d.router,hash:d.routerWasmHash},...(v?[{id:v.aggregator,hash:v.aggregatorWasmHash}]:[]),...pools.map(pool => ({id:pool.id,hash:d.pairWasmHash}))];
-    const [linkedFactory,adapters] = await Promise.all([this.transport.read(d.router,'get_factory'),v ? this.transport.read(v.aggregator,'get_adapters') : undefined,this.verifyCode(contracts)]);
+    const [linkedFactory,adapters,archived] = await Promise.all([this.transport.read(d.router,'get_factory'),v ? this.transport.read(v.aggregator,'get_adapters') : undefined,this.verifyCode(contracts)]);
     if (id(linkedFactory.value) !== d.factory) throw new ServiceError('CONTRACT_MISMATCH','Router factory differs from manifest');
     if (v && (!Array.isArray(adapters?.value) || !adapters.value.some(a => a.protocol_id === 0 && a.router === d.router && a.paused === false))) throw new ServiceError('CONTRACT_MISMATCH', 'Aggregator has no active matching AMM router');
-    return d;
+    return archived;
   }
   async verifyDeployment() {
     return this.guarded(async () => {
-      await this.checkDeployment();
-      return {verified:true, network:'testnet', veltrixaeConfigured:!!this.manifest.veltrixae};
+      const archivedContracts = await this.checkDeployment();
+      return {verified:true, network:'testnet', veltrixaeConfigured:!!this.manifest.veltrixae, archivedContracts};
     });
   }
   private discover(d: Deployment, deadline: number): Promise<PoolIdentity[]> {
@@ -211,14 +256,14 @@ export class StellarChain implements Chain {
       const deadline = Date.now() + this.options.timeoutMs;
       // Discovery and pool identity may be cached. Code hashes and reserves never are: every quote reads them again.
       const identities = await this.discover(d, deadline);
-      await this.checkDeployment(identities);
+      const archivedContracts = await this.checkDeployment(identities);
       for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS && Date.now() < deadline; attempt++) {
         const observedAt = Date.now();
         const [latest,pools] = await Promise.all([this.latest(), mapLimited(identities, async pool => ({...pool, protocol:'constant-product', ...await this.reserves(pool.id), feeBps:30, observedAt} satisfies Pool), deadline, this.options.pageSize)]);
         const ledger = pools[0]?.ledger ?? latest.sequence;
         if (pools.some(p => p.ledger !== ledger) || Math.abs(ledger - latest.sequence) > MAX_LATEST_LEDGER_SKEW) continue;
         if (Date.now() >= deadline) break;
-        return {pools,ledger,observedAt};
+        return {pools,ledger,observedAt,...(archivedContracts.length ? {archivedContracts} : {})};
       }
       if (Date.now() >= deadline) throw new ServiceError('DISCOVERY_TIMEOUT', 'Pool collection exceeded its time budget', 504);
       throw new ServiceError('INCONSISTENT_STATE','Snapshot spans multiple ledgers; retry');
@@ -263,12 +308,12 @@ export class StellarChain implements Chain {
     try { await this.assertTestnet(); networkVerified = true; } catch { /* reported below */ }
     const blockers: ReadinessBlocker[] = [];
     const report = {network:'testnet',mainnetEnabled:false,custody:'none',submitsTransactions:false,checkedAt:Date.now(),networkVerified} as const;
-    let deployment: Readiness['deployment'] = {status:'failed',code:null}, liquidity: Readiness['liquidity'] = {status:'unknown',pools:null,fundedPools:null,code:null}, ledger: number | null = null;
+    let deployment: Readiness['deployment'] = {status:'failed',code:null}, liquidity: Readiness['liquidity'] = {status:'unknown',pools:null,fundedPools:null,code:null}, ledger: number | null = null, archivedContracts: string[] = [];
     if (!networkVerified) { blockers.push('NETWORK_UNVERIFIED'); deployment = {status:'failed',code:'NETWORK_UNVERIFIED'}; }
     else if (!this.manifest.amm) { blockers.push('AMM_NOT_CONFIGURED'); deployment = {status:'not-configured',code:'NOT_CONFIGURED'}; }
     else {
       // Report verified only after the checks have actually completed; a failed snapshot says nothing about them.
-      try { await this.verifyDeployment(); deployment = {status:'verified',code:null}; }
+      try { ({archivedContracts} = await this.verifyDeployment()); deployment = {status:'verified',code:null}; }
       catch (error) { deployment = {status:'failed',code:codeOf(error)}; blockers.push('AMM_UNVERIFIED'); }
       if (deployment.status === 'verified') try {
         const snap = await this.snapshot(), funded = snap.pools.filter(p => BigInt(p.reserve0) > 0n && BigInt(p.reserve1) > 0n).length;
@@ -290,9 +335,11 @@ export class StellarChain implements Chain {
     const quotesAvailable = deployment.status === 'verified' && liquidity.status === 'funded';
     const readiness: Readiness = {
       ...report, ledger, deployment, liquidity, aggregator, quotesAvailable,
-      swapPreparationAvailable: quotesAvailable && !!forwarder && blockers.length === 0,
+      // A swap would restore archived entries itself, but for a far larger fee than the reviewed swap. Ask for restoration first.
+      swapPreparationAvailable: quotesAvailable && !!forwarder && blockers.length === 0 && archivedContracts.length === 0,
       blockers,
     };
+    if (archivedContracts.length) readiness.archivedContracts = archivedContracts;
     if (amm && deployment.status === 'verified') {
       readiness.verifiedContracts = {
         factory: {id: amm.factory, wasmSha256: amm.factoryWasmHash},
@@ -350,7 +397,9 @@ export class StellarChain implements Chain {
       // the verified snapshot and router check before building another one.
       const retryUntil = Date.now() + this.options.timeoutMs;
       for (let attempt = 0; attempt < SAME_LEDGER_ATTEMPTS; attempt++) {
-        const estimate = quote(request, await this.snapshot());
+        const state = await this.snapshot();
+        if (state.archivedContracts) throw new ServiceError('RESTORATION_REQUIRED', 'The Testnet contracts are archived and must be restored before swapping', 422);
+        const estimate = quote(request, state);
         await this.validateQuote(estimate);
         const transactionExpiresAt = Math.floor((Date.now() + SWAP_SIGNING_WINDOW_MS) / 1000) * 1000;
         const simulated = await this.transport.simulateSwap(publicKey, this.swapOperation(estimate, publicKey, transactionExpiresAt), transactionExpiresAt);
@@ -362,6 +411,36 @@ export class StellarChain implements Chain {
       }
       throw new ServiceError('INCONSISTENT_STATE', 'Swap simulation uses a different ledger; retry');
     }, {networkFirst:true});
+  }
+  async analytics(window: AnalyticsWindow): Promise<AnalyticsReport> {
+    let cache = this.history.get(window);
+    if (!cache) this.history.set(window, cache = new Cache<AnalyticsReport>(60000));
+    return cache.get(() => this.guarded(async () => {
+      const {retention, transfers} = this.transport, trades = this.trades;
+      const missing = async (): Promise<never> => { throw new ServiceError('NOT_CONFIGURED', 'Market history is not configured'); };
+      const events: EventSource = {retention: retention?.bind(this.transport) ?? missing, transfers: transfers?.bind(this.transport) ?? missing};
+      return buildAnalytics(window, {
+        events, trades: trades ?? {trades: missing}, dexMarkets: trades ? this.manifest.dexMarkets ?? [] : [], native: Asset.native().contractId(Networks.TESTNET),
+        snapshot: () => this.snapshot(), tokens: () => this.tokens(), latestLedger: async () => (await this.latest()).sequence,
+      });
+    }));
+  }
+  /** Pool shares for a public account. Redeemable amounts come from simulating a withdrawal; nothing is signed. */
+  async positions(publicKey: string): Promise<Position[]> {
+    if (!StrKey.isValidEd25519PublicKey(publicKey)) throw new ServiceError('INVALID_RECIPIENT', 'Expected a public account', 400);
+    const {pools} = await this.snapshot();
+    return this.guarded(async () => {
+      const owner = new Address(publicKey).toScVal();
+      const positions = await mapLimited(pools, async pool => {
+        const shares = integer((await this.transport.read(pool.id, 'share_balance', [owner])).value);
+        if (shares === 0n) return undefined;
+        const i128 = (n: bigint) => nativeToScVal(n, {type: 'i128'});
+        const redeemed = await this.transport.read(pool.id, 'withdraw', [owner, i128(shares), i128(1n), i128(1n), nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + 3600), {type: 'u64'})])
+          .then(({value}) => Array.isArray(value) && value.length === 2 ? value.map(v => integer(v).toString()) : undefined, () => undefined);
+        return {pool: pool.id, token0: pool.token0, token1: pool.token1, shares: shares.toString(), amount0: redeemed?.[0] ?? null, amount1: redeemed?.[1] ?? null} satisfies Position;
+      });
+      return positions.filter(position => position !== undefined);
+    });
   }
   // Returns only an unsigned invocation operation. Wallet must assemble, simulate and sign.
   swapOperation(quote: import('./domain.js').Quote, recipient: string, transactionExpiresAt = quote.expiresAt): xdr.Operation {

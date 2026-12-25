@@ -7,6 +7,7 @@ import { prepareRequest, quoteRequest, contractId, ServiceError, type Chain, typ
 import { quote } from './routing.js';
 import type { MainnetProfile } from './mainnet-profile.js';
 import { Cache } from './chain.js';
+import { analyticsWindow } from './analytics.js';
 const jsonObject = {type:'object',additionalProperties:true};
 const responses = {200:jsonObject,400:jsonObject,404:jsonObject,422:jsonObject,429:jsonObject,503:jsonObject,504:jsonObject};
 const verifiedContractJson = {
@@ -15,7 +16,7 @@ const verifiedContractJson = {
 };
 const readinessResponses = {...responses,200:{
   ...jsonObject,
-  properties:{verifiedContracts:{
+  properties:{archivedContracts:{type:'array',items:{type:'string'},description:'Verified contracts that must be restored before a swap can be prepared. Absent when none are archived.'},verifiedContracts:{
     type:'object', required:['factory','router'],
     description:'Testnet contract IDs and WASM SHA-256 digests matched by the readiness check.',
     properties:{factory:verifiedContractJson,router:verifiedContractJson,aggregator:verifiedContractJson},
@@ -99,10 +100,15 @@ export async function buildApp(chain: Chain | MainnetProfile, origins: string[] 
     return quotation({...q,...(q.maxHops===undefined?{}:{maxHops:Number(q.maxHops)}),...(q.slippageBps===undefined?{}:{slippageBps:Number(q.slippageBps)})});
   });
   app.get('/api/v1/transactions/:hash',{schema:{params:{type:'object',required:['hash'],properties:{hash:{type:'string',pattern:'^[a-fA-F0-9]{64}$'}}},response:responses}},async request=>bounded(()=>chain.transaction(z.string().regex(/^[a-fA-F0-9]{64}$/).parse((request.params as {hash:string}).hash).toLowerCase())));
-  app.get('/api/v1/analytics/overview',{schema:{summary:'Current observable counts; historical metrics unavailable',response:responses}},async()=>{
+  app.get('/api/v1/analytics/overview',{schema:{summary:'Current observable counts; trading history is served by /analytics',response:responses}},async()=>{
     const s = await bounded(()=>chain.snapshot());
     return {network:'testnet',ledger:s.ledger,observedAt:s.observedAt,poolCount:s.pools.length,tokenCount:new Set(s.pools.flatMap(p=>[p.token0,p.token1])).size,protocols:[...new Set(s.pools.map(p=>p.protocol))],historicalVolume:null,tvlUsd:null,historyAvailable:false};
   });
+  app.get('/api/v1/analytics',{schema:{summary:'Trading history from Horizon trades and pool transfer events; missing intervals are null',querystring:{type:'object',additionalProperties:false,properties:{window:{type:'string',enum:analyticsWindow.options,default:'7d'}}},response:responses}},async request=>{
+    const window = analyticsWindow.parse((request.query as {window:string}).window);
+    return bounded(()=>chain.analytics(window));
+  });
+  app.get('/api/v1/positions/:publicKey',{schema:{summary:'Pool shares held by a public account and what they redeem for',params:{type:'object',required:['publicKey'],properties:{publicKey:{type:'string',pattern:'^G[A-Z2-7]{55}$'}}},response:responses}},async request=>({positions:await bounded(()=>chain.positions((request.params as {publicKey:string}).publicKey))}));
   app.get('/api/v1/openapi.json',{schema:{hide:true}},async()=>app.swagger());
   return app;
 }
