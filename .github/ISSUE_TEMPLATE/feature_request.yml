@@ -12,6 +12,6 @@ body:
     id: proposal
     attributes:
       label: What do you propose?
-      description: Note any security or licensing effects. See docs/LICENSE_REVIEW.md before reusing upstream code.
+      description: Note any security or licensing effects, including any code reused from another project.
     validations:
       required: true
