@@ -19,7 +19,7 @@
     "lint": "tsc -p tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "peerDependencies": {
