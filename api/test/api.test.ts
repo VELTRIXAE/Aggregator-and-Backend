@@ -129,6 +129,41 @@ test('overlapping readiness requests share one check and the next request reads 
  }
 });
 
+test('a failed shared readiness check is cleared before the next request', async () => {
+ const base = fakeChain();
+ let calls = 0;
+ let release!: () => void;
+ const gate = new Promise<void>(resolve => { release = resolve; });
+ const app = await buildApp(fakeChain({readiness: async () => {
+  if (++calls === 1) {
+   await gate;
+   throw new ServiceError('RPC_UNAVAILABLE', 'Unavailable');
+  }
+  return base.readiness();
+ }}));
+ try {
+  await app.ready();
+  const requests = Array.from({length: 6}, () => app.inject('/api/v1/readiness'));
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  release();
+  for (const response of await Promise.all(requests)) {
+   assert.equal(response.statusCode, 503);
+   assert.deepEqual(response.json(), {error: {code: 'RPC_UNAVAILABLE', message: 'Unavailable'}});
+  }
+  assert.equal(calls, 1);
+
+  const recovered = await app.inject('/api/v1/readiness');
+  assert.equal(calls, 2);
+  assert.equal(recovered.statusCode, 200);
+  assert.equal(recovered.headers['cache-control'], 'no-store');
+  assert.deepEqual(recovered.json(), await base.readiness());
+ } finally {
+  release();
+  await app.close();
+ }
+});
+
 async function limitedAfter(app:Awaited<ReturnType<typeof buildApp>>,forwardedFor:string,remoteAddress:string){
  let last=0;
  for(let i=0;i<61;i++)last=(await app.inject({url:'/api/v1/health',remoteAddress,headers:{'x-forwarded-for':forwardedFor}})).statusCode;
