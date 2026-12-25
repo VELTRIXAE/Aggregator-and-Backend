@@ -27,5 +27,8 @@
   "license": "MIT",
   "devDependencies": {
     "@aquariusdefi/sdk": "0.8.3"
+  },
+  "overrides": {
+    "axios": "^1.23.0"
   }
 }
