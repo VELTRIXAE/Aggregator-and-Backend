@@ -436,14 +436,22 @@ test('batched code verification hashes real bytes, links instance to code and fa
  await fails([codeEntry(Buffer.from('tampered')),instance(factory)],'CONTRACT_MISMATCH');
  await fails([instance(factory)],'CONTRACT_NOT_FOUND');
  await fails([codeEntry()],'CONTRACT_NOT_FOUND');
- await fails([codeEntry(code,digest,99),instance(factory)],'RESTORATION_REQUIRED');
- await fails([codeEntry(),instance(factory,digest,99)],'RESTORATION_REQUIRED');
+ // Archived entries are still checked byte for byte, then reported for restoration.
+ for (const entries of [[codeEntry(code,digest,0),instance(factory)],[codeEntry(),instance(factory,digest,99)]]) {
+  const archived=new Set<string>();
+  assert.deepEqual([...(await withEntries(entries).t.codeHashes([factory],[hex],archived)).entries()],[[factory,hex]]);
+  assert.deepEqual([...archived],[factory]);
+ }
+ const live=new Set<string>();
+ await withEntries([codeEntry(),instance(factory)]).t.codeHashes([factory],[hex],live);
+ assert.equal(live.size,0);
+ await fails([codeEntry(Buffer.from('tampered'),digest,0),instance(factory)],'CONTRACT_MISMATCH');
  await fails([codeEntry(),instance(factory,digest,500,'contractExecutableStellarAsset')],'CONTRACT_MISMATCH');
  await fails([{val:{type:'account'}}],'INVALID_CHAIN_DATA');
  // A different deployed hash reaches the chain, which rejects it against the manifest.
  const other=Buffer.alloc(32,7);
  const changed=withEntries([codeEntry(),instance(factory,other),instance(router)]);
- const chain=new StellarChain(manifest,transport({codeHashes:(ids,expected)=>changed.t.codeHashes(ids,expected)}));
+ const chain=new StellarChain(manifest,transport({codeHashes:(ids,expected,archived)=>changed.t.codeHashes(ids,expected,archived)}));
  await assert.rejects(()=>chain.verifyDeployment(),(e:unknown)=>e instanceof ServiceError&&e.code==='CONTRACT_MISMATCH');
 });
 test('large contract sets are split at the RPC ledger-entry limit',async()=>{
@@ -452,4 +460,47 @@ test('large contract sets are split at the RPC ledger-entry limit',async()=>{
  Object.assign(t,{server:{getLedgerEntries:async(...keys:unknown[])=>{calls.push(keys.length);return {entries:[],latestLedger:100};}}});
  await assert.rejects(()=>t.codeHashes(ids,['a'.repeat(64)]),/missing or archived/);
  assert.deepEqual(calls,[200,51]);
+});
+
+test('archived contracts stay readable and block only swap preparation',async()=>{
+ const codeHashes=async(ids:string[],_expected:string[],archived?:Set<string>)=>{archived?.add(factory);return new Map(ids.map(contract=>[contract,hash]));};
+ let simulated=0;
+ const chain=new StellarChain(withAggregator,transport({codeHashes,simulateSwap:async()=>{simulated++;return {transactionXdr:'x',resourceFee:'1',totalFee:'2',ledger:123};}}));
+ const snapshot=await chain.snapshot();
+ assert.equal(snapshot.pools.length,1);assert.deepEqual(snapshot.archivedContracts,[factory]);
+ const readiness=await chain.readiness();
+ assert.equal(readiness.deployment.status,'verified');assert.equal(readiness.quotesAvailable,true);
+ assert.equal(readiness.swapPreparationAvailable,false);assert.deepEqual(readiness.archivedContracts,[factory]);
+ await assert.rejects(()=>chain.prepareSwap(reqIn,publicKey),(e:unknown)=>e instanceof ServiceError&&e.code==='RESTORATION_REQUIRED'&&e.status===422);
+ assert.equal(simulated,0);
+ const awake=await new StellarChain(withAggregator,transport()).readiness();
+ assert.equal(awake.archivedContracts,undefined);
+});
+
+test('positions report shares and redeemable amounts without inventing a value',async()=>{
+ const base=transport();
+ const holding=(withdraw:()=>Promise<{value:unknown;ledger:number}>)=>new StellarChain(manifest,transport({read:async(id,m,a)=>m==='share_balance'?{value:50n,ledger:123}:m==='withdraw'?withdraw():base.read(id,m,a)}));
+ const [position]=await holding(async()=>({value:[7n,9n],ledger:123})).positions(publicKey);
+ assert.equal(position!.shares,'50');assert.equal(position!.amount0,'7');assert.equal(position!.amount1,'9');
+ const [unknown]=await holding(async()=>{throw new ServiceError('CONTRACT_INVOCATION_FAILED','no trustline');}).positions(publicKey);
+ assert.equal(unknown!.amount0,null);
+ const none=new StellarChain(manifest,transport({read:async(id,m,a)=>m==='share_balance'?{value:0n,ledger:123}:base.read(id,m,a)}));
+ assert.deepEqual(await none.positions(publicKey),[]);
+ await assert.rejects(()=>none.positions('bad'),(e:unknown)=>e instanceof ServiceError&&e.status===400);
+});
+
+test('transfer events are paged, bounded to the requested ledgers and never miscounted',async()=>{
+ const poolId=address(4),token=B,other=StrKey.encodeEd25519PublicKey(Buffer.alloc(32,5));
+ const event=(ledger:number,from:string,to:string,value:unknown=nativeToScVal(5n,{type:'i128'}))=>({ledger,ledgerClosedAt:new Date(ledger*1000).toISOString(),txHash:String(ledger),topic:[xdr.ScVal.scvSymbol('transfer'),new Address(from).toScVal(),new Address(to).toScVal()],value});
+ const t=new StellarTransport('https://soroban-testnet.stellar.org',1000),requests:Record<string,unknown>[]=[];
+ const full=Array.from({length:200},()=>event(10,other,poolId));
+ Object.assign(t,{server:{getEvents:async(request:Record<string,unknown>)=>{requests.push(request);return request.cursor?{events:[event(11,poolId,other,nativeToScVal({amount:8n},{type:{amount:['symbol','i128']}})),event(20,poolId,other)],cursor:'b'}:{events:full,cursor:'a'};}}});
+ const transfers=await t.transfers(token,poolId,10,20);
+ assert.equal(transfers.length,201,'the event at the exclusive end ledger is left out');
+ assert.deepEqual(transfers.at(-1),{ledger:11,closedAt:11000,txHash:'11',direction:'out',amount:8n});
+ assert.equal(requests[0]!.endLedger,20);assert.equal(requests[1]!.startLedger,undefined);
+ Object.assign(t,{server:{getEvents:async()=>({events:[event(10,other,other)],cursor:'a'})}});
+ await assert.rejects(()=>t.transfers(token,poolId,10,20),(e:unknown)=>e instanceof ServiceError&&e.code==='INVALID_CHAIN_DATA');
+ Object.assign(t,{server:{getHealth:async()=>({latestLedger:200,oldestLedger:100,latestLedgerCloseTime:'500',oldestLedgerCloseTime:'0'})}});
+ await assert.rejects(()=>t.retention(),(e:unknown)=>e instanceof ServiceError&&e.code==='INVALID_CHAIN_DATA');
 });

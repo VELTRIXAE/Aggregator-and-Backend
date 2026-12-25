@@ -2,16 +2,22 @@
 export interface QuoteRequest { tokenIn:string; tokenOut:string; amount:string; kind?:'exactIn'|'exactOut'; slippageBps?:number; maxHops?:number; }
 export interface Token { contract:string; symbol:string; name:string; decimals:number; asset?:{code:string;issuer?:string}; verification:'onchain-metadata-only'; }
 export interface Pool { id:string; protocol:'constant-product'; token0:string; token1:string; reserve0:string; reserve1:string; feeBps:30; ledger:number; observedAt:number; }
-export interface Snapshot { pools:Pool[]; ledger:number; observedAt:number; }
+export interface Snapshot { pools:Pool[]; ledger:number; observedAt:number; archivedContracts?:string[]; }
 export interface Route {path:string[];pools:string[];protocol:'constant-product';amountIn:string;amountOut:string;fees:{token:string;amount:string;feeBps:number}[];priceImpactBps:number;}
 export interface Quote {network:'testnet';kind:'exactIn'|'exactOut';tokenIn:string;tokenOut:string;amountIn:string;amountOut:string;minimumReceived:string;maximumInput:string;slippageBps:number;routes:Route[];selectedRoute:Route;ledger:number;observedAt:number;expiresAt:number;executable:false;networkFee:null;}
 export interface PreparedSwap { transactionXdr:string;resourceFee:string;totalFee:string;ledger:number;network:'testnet';aggregator:string;quote:Quote;transactionExpiresAt?:number;requiresWalletSignature:true;submitted:false; }
 export interface TransactionStatus {hash:string;network:'testnet';status:'SUCCESS'|'FAILED'|'NOT_FOUND';finalized:boolean;ledger:number|null;latestLedger:number;resultXdr:string|null;metadataXdr:string|null;failure:string|null;explorerUrl:string;note:string|null;}
 export interface NetworkStatus {network:'testnet';sequence:number;closeTime:string;ammConfigured:boolean;veltrixaeConfigured:boolean;}
 export interface VerifiedContract {id:string;wasmSha256:string;}
-export interface Readiness {network:'testnet';mainnetEnabled:false;custody:'none';submitsTransactions:false;checkedAt:number;ledger:number|null;networkVerified:boolean;deployment:{status:'verified'|'not-configured'|'failed';code:string|null};liquidity:{status:'funded'|'unfunded'|'empty'|'unknown';pools:number|null;fundedPools:number|null;code:string|null};aggregator:{status:'not-deployed'|'verified'|'unknown'};verifiedContracts?:{factory:VerifiedContract;router:VerifiedContract;aggregator?:VerifiedContract};quotesAvailable:boolean;swapPreparationAvailable:boolean;blockers:string[];}
+export interface Readiness {network:'testnet';mainnetEnabled:false;custody:'none';submitsTransactions:false;checkedAt:number;ledger:number|null;networkVerified:boolean;deployment:{status:'verified'|'not-configured'|'failed';code:string|null};liquidity:{status:'funded'|'unfunded'|'empty'|'unknown';pools:number|null;fundedPools:number|null;code:string|null};aggregator:{status:'not-deployed'|'verified'|'unknown'};verifiedContracts?:{factory:VerifiedContract;router:VerifiedContract;aggregator?:VerifiedContract};archivedContracts?:string[];quotesAvailable:boolean;swapPreparationAvailable:boolean;blockers:string[];}
 export interface Market {pool:string;protocol:'constant-product';token0:string;token1:string;feeBps:number;spotRatio:{numerator:string;denominator:string};ratioUnits:string;}
 export interface Overview {network:'testnet';ledger:number;observedAt:number;poolCount:number;tokenCount:number;protocols:string[];historicalVolume:null;tvlUsd:null;historyAvailable:false;}
+export type AnalyticsWindow='24h'|'7d'|'30d';
+/** A null value means the interval is unknown. It is never a substitute for zero. */
+export interface AnalyticsSeries {metric:'volume'|'trades'|'price'|'liquidity';unit:string;definition:string;partial:boolean;gaps:{from:number;to:number}[];points:{timestamp:number;value:number|null}[];}
+export interface AnalyticsMarket {id:string;label:string;venue:'Stellar DEX'|'VELTRIXAE pool';source:string;series:AnalyticsSeries[];}
+export interface AnalyticsReport {network:'testnet';window:AnalyticsWindow;from:number;to:number;bucketMs:number;indexedAt:number;sourceLedger:number;markets:AnalyticsMarket[];unavailable:{id:string;label:string;code:string}[];}
+export interface Position {pool:string;token0:string;token1:string;shares:string;amount0:string|null;amount1:string|null;}
 export class ApiError extends Error {constructor(public status:number,public code:string,message:string){super(message);}}
 export class VeltrixaeClient {
  constructor(private baseUrl:string,private timeoutMs=25000){}
@@ -37,6 +43,8 @@ export class VeltrixaeClient {
  readiness(signal?:AbortSignal){return this.request<Readiness>('readiness',undefined,signal);}
  network(signal?:AbortSignal){return this.request<NetworkStatus>('network/status',undefined,signal);}
  overview(signal?:AbortSignal){return this.request<Overview>('analytics/overview',undefined,signal);}
+ analytics(window:AnalyticsWindow='7d',signal?:AbortSignal){return this.request<AnalyticsReport>('analytics?window='+window,undefined,signal);}
+ positions(publicKey:string,signal?:AbortSignal){return this.request<{positions:Position[]}>('positions/'+encodeURIComponent(publicKey),undefined,signal);}
  async monitorTransaction(hash:string,options:{signal?:AbortSignal;intervalMs?:number;maxAttempts?:number}={}):Promise<TransactionStatus>{
   const max=options.maxAttempts??30,interval=options.intervalMs??2000;
   if(!Number.isInteger(max)||max<1||max>300||!Number.isFinite(interval)||interval<100||interval>60000)throw new Error('Invalid monitoring limits');
